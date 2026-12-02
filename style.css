@@ -1,0 +1,260 @@
+/* ============================================================
+   STYLE-STOCHASTIC.CSS: probability / stochastic processes theme
+   - Hero: light band with faint Brownian sample paths and a +/- 2 sd
+     envelope (all drawn in CSS, no image files needed)
+   - Section headings end in a normal-density curve
+   - Footer ends with the Q.E.D. square
+   Class names match the earlier stylesheet; no HTML changes needed.
+   Colours / fonts / radius: edit the :root block below.
+   ============================================================ */
+:root{
+  --paper: #ffffff;
+  --paper-tint: #f4f6fa;
+  --ink: #18202f;
+  --ink-soft: #5a6479;
+  --accent: #1f4e8c;
+  --accent-deep: #163a6a;
+  --accent-wash: #e8eef7;
+  --line: #d9dfe8;
+
+  --amber: #c98a2b;           /* highlighted sample path */
+
+  --radius: 3px;
+  --serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --sans: 'Source Sans 3', -apple-system, 'Segoe UI', sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+}
+
+*{ box-sizing: border-box; }
+html{ scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce){ html{ scroll-behavior: auto; } }
+
+body{
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+a{
+  color: var(--accent); text-decoration: none;
+  text-decoration-thickness: 1px; text-underline-offset: 3px;
+}
+a:hover{ color: var(--accent-deep); text-decoration: underline; }
+a:focus-visible, button:focus-visible{ outline: 2px solid var(--accent); outline-offset: 3px; }
+
+.wrap{ max-width: 860px; margin: 0 auto; padding: 0 28px; }
+
+/* ---------- Top nav ---------- */
+header.site-nav{
+  position: sticky; top: 0; z-index: 10;
+  background: rgba(255,255,255,0.94);
+  backdrop-filter: saturate(1.4) blur(6px);
+  border-bottom: 1px solid var(--line);
+}
+.nav-inner{
+  max-width: 860px; margin: 0 auto; padding: 0 28px;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+}
+.nav-name{
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--serif); font-weight: 600; font-size: 1.05rem;
+  padding: 10px 0;
+}
+.nav-links{ display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.nav-links a{
+  display: inline-block; color: var(--ink-soft);
+  font-family: var(--sans); font-size: 0.95rem; font-weight: 500;
+  padding: 15px 12px 13px; border-bottom: 2px solid transparent;
+}
+.nav-links a:hover{ color: var(--accent); text-decoration: none; border-bottom-color: var(--accent); }
+
+/* ---------- Hero: light, with faint Brownian paths on the right ---------- */
+.hero{
+  position: relative; isolation: isolate;
+  padding: 80px 0 64px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+/* sample paths fanning out from the origin, with a dashed +/- 2 sd envelope.
+   They sit behind the text and fade out toward the left so the writing stays clear. */
+.hero::before{
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 400' preserveAspectRatio='none'%3E%3Cpolyline points='0,200 7,185 14,179 21,174 29,170 36,167 43,164 50,161 57,158 64,155 71,153 79,151 86,148 93,146 100,144 107,142 114,141 121,139 129,137 136,135 143,133 150,132 157,130 164,129 171,127 179,126 186,124 193,123 200,121 207,120 214,119 221,117 229,116 236,115 243,113 250,112 257,111 264,110 271,108 279,107 286,106 293,105 300,104 307,102 314,101 321,100 329,99 336,98 343,97 350,96 357,95 364,94 371,93 379,92 386,91 393,90 400,89 407,88 414,87 421,86 429,85 436,84 443,83 450,82 457,81 464,80 471,79 479,78 486,77 493,76 500,76 507,75 514,74 521,73 529,72 536,71 543,70 550,69 557,69 564,68 571,67 579,66 586,65 593,64 600,64 607,63 614,62 621,61 629,60 636,60 643,59 650,58 657,57 664,57 671,56 679,55 686,54 693,54 700,53 707,52 714,51 721,51 729,50 736,49 743,48 750,48 757,47 764,46 771,45 779,45 786,44 793,43 800,43 807,42 814,41 821,40 829,40 836,39 843,38 850,38 857,37 864,36 871,36 879,35 886,34 893,34 900,33 907,32 914,32 921,31 929,30 936,30 943,29 950,28 957,28 964,27 971,27 979,26 986,25 993,25 1000,24' fill='none' stroke='%231f4e8c' stroke-opacity='.45' stroke-width='1' stroke-dasharray='4 5' vector-effect='non-scaling-stroke'/%3E%3Cpolyline points='0,200 7,215 14,221 21,226 29,230 36,233 43,236 50,239 57,242 64,245 71,247 79,249 86,252 93,254 100,256 107,258 114,259 121,261 129,263 136,265 143,267 150,268 157,270 164,271 171,273 179,274 186,276 193,277 200,279 207,280 214,281 221,283 229,284 236,285 243,287 250,288 257,289 264,290 271,292 279,293 286,294 293,295 300,296 307,298 314,299 321,300 329,301 336,302 343,303 350,304 357,305 364,306 371,307 379,308 386,309 393,310 400,311 407,312 414,313 421,314 429,315 436,316 443,317 450,318 457,319 464,320 471,321 479,322 486,323 493,324 500,324 507,325 514,326 521,327 529,328 536,329 543,330 550,331 557,331 564,332 571,333 579,334 586,335 593,336 600,336 607,337 614,338 621,339 629,340 636,340 643,341 650,342 657,343 664,343 671,344 679,345 686,346 693,346 700,347 707,348 714,349 721,349 729,350 736,351 743,352 750,352 757,353 764,354 771,355 779,355 786,356 793,357 800,357 807,358 814,359 821,360 829,360 836,361 843,362 850,362 857,363 864,364 871,364 879,365 886,366 893,366 900,367 907,368 914,368 921,369 929,370 936,370 943,371 950,372 957,372 964,373 971,373 979,374 986,375 993,375 1000,376' fill='none' stroke='%231f4e8c' stroke-opacity='.45' stroke-width='1' stroke-dasharray='4 5' vector-effect='non-scaling-stroke'/%3E%3Cline x1='0' y1='200.0' x2='1000' y2='200.0' stroke='%231f4e8c' stroke-opacity='.25' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3Cpolyline points='0,200 7,191 14,194 21,201 29,197 36,187 43,187 50,190 57,199 64,190 71,180 79,185 86,189 93,200 100,207 107,207 114,205 121,224 129,222 136,216 143,207 150,208 157,209 164,207 171,206 179,208 186,213 193,221 200,223 207,210 214,215 221,204 229,203 236,192 243,192 250,186 257,188 264,212 271,212 279,218 286,209 293,206 300,211 307,211 314,213 321,214 329,207 336,211 343,205 350,219 357,215 364,220 371,220 379,227 386,223 393,230 400,229 407,239 414,243 421,244 429,239 436,244 443,248 450,260 457,257 464,261 471,265 479,267 486,269 493,270 500,266 507,258 514,255 521,259 529,271 536,278 543,286 550,292 557,297 564,298 571,304 579,317 586,315 593,309 600,324 607,326 614,333 621,340 629,331 636,349 643,362 650,364 657,369 664,370 671,364 679,363 686,366 693,374 700,379 707,380 714,390 721,384 729,390 736,398 743,396 750,383 757,376 764,378 771,382 779,393 786,386 793,386 800,391 807,389 814,372 821,378 829,395 836,403 843,396 850,393 857,394 864,413 871,417 879,418 886,430 893,429 900,443 907,438 914,434 921,440 929,450 936,455 943,457 950,444 957,439 964,434 971,430 979,434 986,432 993,438 1000,438' fill='none' stroke='%231f4e8c' stroke-opacity='.7' stroke-width='1.2' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpolyline points='0,200 7,198 14,198 21,202 29,208 36,204 43,203 50,193 57,204 64,215 71,214 79,210 86,201 93,202 100,204 107,220 114,222 121,216 129,198 136,209 143,210 150,198 157,199 164,187 171,213 179,222 186,226 193,225 200,209 207,208 214,196 221,201 229,185 236,178 243,187 250,199 257,190 264,179 271,186 279,192 286,185 293,179 300,174 307,165 314,160 321,170 329,175 336,190 343,189 350,188 357,181 364,180 371,170 379,157 386,162 393,173 400,179 407,189 414,191 421,186 429,186 436,184 443,175 450,163 457,152 464,152 471,153 479,149 486,160 493,161 500,166 507,175 514,169 521,154 529,159 536,154 543,164 550,167 557,174 564,180 571,164 579,170 586,165 593,159 600,156 607,162 614,168 621,176 629,163 636,159 643,141 650,140 657,145 664,139 671,141 679,143 686,150 693,144 700,138 707,132 714,145 721,153 729,153 736,154 743,155 750,157 757,155 764,153 771,143 779,138 786,151 793,155 800,155 807,154 814,154 821,157 829,152 836,153 843,155 850,150 857,144 864,136 871,128 879,135 886,117 893,115 900,111 907,106 914,107 921,115 929,116 936,115 943,110 950,109 957,116 964,113 971,105 979,95 986,87 993,77 1000,85' fill='none' stroke='%232a8c8c' stroke-opacity='.7' stroke-width='1.2' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpolyline points='0,200 7,203 14,201 21,212 29,207 36,212 43,218 50,207 57,195 64,188 71,195 79,205 86,196 93,203 100,201 107,198 114,194 121,191 129,178 136,170 143,161 150,165 157,180 164,201 171,198 179,185 186,182 193,175 200,190 207,194 214,189 221,196 229,200 236,188 243,184 250,182 257,182 264,183 271,181 279,182 286,178 293,171 300,182 307,185 314,188 321,176 329,175 336,181 343,172 350,180 357,177 364,180 371,179 379,180 386,189 393,186 400,198 407,192 414,185 421,191 429,183 436,180 443,187 450,196 457,182 464,186 471,200 479,209 486,207 493,203 500,201 507,192 514,190 521,189 529,188 536,196 543,195 550,184 557,192 564,184 571,180 579,179 586,177 593,169 600,167 607,184 614,179 621,178 629,187 636,192 643,198 650,204 657,190 664,183 671,184 679,188 686,197 693,201 700,199 707,199 714,198 721,200 729,205 736,202 743,196 750,190 757,198 764,207 771,215 779,221 786,227 793,227 800,232 807,224 814,223 821,218 829,223 836,219 843,218 850,221 857,231 864,225 871,218 879,224 886,216 893,219 900,215 907,214 914,201 921,206 929,202 936,196 943,211 950,216 957,242 964,245 971,243 979,244 986,256 993,255 1000,259' fill='none' stroke='%237a8aa3' stroke-opacity='.7' stroke-width='1.2' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpolyline points='0,200 7,204 14,197 21,198 29,194 36,185 43,192 50,196 57,197 64,190 71,175 79,179 86,178 93,166 100,165 107,154 114,154 121,155 129,157 136,159 143,160 150,152 157,149 164,145 171,143 179,145 186,150 193,162 200,143 207,146 214,145 221,162 229,169 236,156 243,159 250,155 257,163 264,155 271,154 279,153 286,152 293,148 300,134 307,138 314,145 321,145 329,137 336,139 343,143 350,142 357,141 364,152 371,144 379,139 386,125 393,120 400,115 407,107 414,102 421,116 429,114 436,113 443,130 450,129 457,116 464,119 471,112 479,125 486,115 493,111 500,99 507,100 514,92 521,92 529,89 536,84 543,91 550,98 557,99 564,92 571,84 579,86 586,104 593,101 600,95 607,90 614,81 621,74 629,73 636,83 643,83 650,79 657,67 664,69 671,69 679,60 686,52 693,51 700,59 707,64 714,65 721,63 729,65 736,65 743,81 750,73 757,70 764,79 771,77 779,88 786,88 793,89 800,86 807,76 814,69 821,85 829,90 836,94 843,101 850,106 857,113 864,111 871,110 879,117 886,114 893,104 900,103 907,99 914,103 921,98 929,90 936,87 943,99 950,99 957,100 964,100 971,102 979,109 986,119 993,107 1000,117' fill='none' stroke='%231f4e8c' stroke-opacity='.7' stroke-width='1.2' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpolyline points='0,200 7,200 14,198 21,215 29,214 36,229 43,236 50,228 57,232 64,237 71,236 79,219 86,216 93,215 100,207 107,220 114,219 121,216 129,213 136,208 143,202 150,203 157,205 164,201 171,200 179,190 186,194 193,188 200,190 207,183 214,179 221,181 229,172 236,190 243,190 250,190 257,184 264,196 271,206 279,208 286,198 293,195 300,199 307,195 314,187 321,178 329,172 336,172 343,167 350,167 357,188 364,201 371,194 379,196 386,197 393,196 400,204 407,201 414,199 421,196 429,195 436,205 443,210 450,200 457,197 464,191 471,197 479,199 486,206 493,205 500,191 507,194 514,196 521,200 529,190 536,191 543,186 550,180 557,183 564,186 571,179 579,166 586,148 593,144 600,152 607,152 614,135 621,128 629,132 636,144 643,153 650,155 657,157 664,149 671,146 679,143 686,137 693,138 700,135 707,137 714,148 721,154 729,157 736,155 743,144 750,143 757,147 764,139 771,149 779,146 786,149 793,147 800,137 807,153 814,144 821,151 829,147 836,149 843,143 850,140 857,146 864,161 871,155 879,155 886,162 893,157 900,162 907,157 914,161 921,164 929,173 936,176 943,167 950,172 957,164 964,169 971,181 979,185 986,181 993,190 1000,191' fill='none' stroke='%232a8c8c' stroke-opacity='.7' stroke-width='1.2' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpolyline points='0,200 7,191 14,188 21,199 29,196 36,197 43,195 50,182 57,178 64,181 71,183 79,181 86,165 93,175 100,180 107,187 114,197 121,194 129,189 136,192 143,204 150,192 157,190 164,185 171,189 179,200 186,197 193,188 200,189 207,186 214,175 221,182 229,178 236,183 243,173 250,181 257,170 264,178 271,165 279,175 286,172 293,161 300,159 307,161 314,154 321,150 329,152 336,151 343,128 350,125 357,128 364,131 371,138 379,133 386,152 393,158 400,160 407,168 414,175 421,176 429,171 436,179 443,182 450,168 457,160 464,163 471,164 479,166 486,171 493,172 500,184 507,180 514,177 521,179 529,185 536,190 543,201 550,198 557,207 564,210 571,202 579,201 586,217 593,223 600,219 607,201 614,196 621,191 629,191 636,208 643,214 650,216 657,209 664,200 671,199 679,195 686,218 693,215 700,210 707,219 714,219 721,210 729,220 736,217 743,207 750,210 757,213 764,211 771,216 779,222 786,216 793,200 800,183 807,182 814,191 821,198 829,209 836,222 843,222 850,230 857,219 864,224 871,227 879,226 886,223 893,215 900,216 907,225 914,223 921,226 929,222 936,223 943,216 950,219 957,217 964,219 971,215 979,206 986,204 993,211 1000,223' fill='none' stroke='%237a8aa3' stroke-opacity='.7' stroke-width='1.2' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3Cpolyline points='0,200 7,198 14,204 21,209 29,212 36,201 43,203 50,196 57,205 64,210 71,215 79,196 86,201 93,206 100,196 107,204 114,204 121,203 129,198 136,190 143,187 150,210 157,211 164,213 171,208 179,203 186,199 193,193 200,199 207,197 214,204 221,195 229,202 236,202 243,207 250,206 257,199 264,208 271,205 279,204 286,197 293,199 300,196 307,198 314,201 321,196 329,185 336,188 343,195 350,200 357,192 364,196 371,199 379,201 386,204 393,202 400,204 407,210 414,207 421,196 429,195 436,197 443,183 450,178 457,182 464,181 471,182 479,173 486,179 493,192 500,191 507,185 514,177 521,183 529,184 536,178 543,187 550,193 557,197 564,184 571,184 579,188 586,179 593,186 600,197 607,204 614,199 621,194 629,201 636,208 643,217 650,226 657,225 664,222 671,209 679,214 686,231 693,228 700,224 707,229 714,232 721,222 729,217 736,208 743,223 750,218 757,224 764,239 771,253 779,263 786,275 793,266 800,264 807,258 814,256 821,276 829,263 836,267 843,258 850,268 857,278 864,274 871,289 879,290 886,300 893,302 900,298 907,295 914,294 921,299 929,300 936,317 943,316 950,312 957,307 964,301 971,290 979,283 986,290 993,290 1000,289' fill='none' stroke='%23c98a2b' stroke-width='2' stroke-linejoin='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 60% 100%;
+  background-position: right center;
+  opacity: 0.5;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, transparent 30%, #000 80%);
+          mask-image: linear-gradient(90deg, transparent 0%, transparent 30%, #000 80%);
+}
+.hero .eyebrow{
+  font-family: var(--sans); font-size: 1.3rem; font-weight: 600;
+  letter-spacing: 0.02em; color: var(--accent); margin: 0 0 14px;
+}
+.hero h1{
+  font-family: var(--serif); font-weight: 600; color: var(--ink);
+  font-size: clamp(2.2rem, 5vw, 3.2rem); margin: 0 0 8px; line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+.hero .role{
+  font-family: var(--serif); font-style: italic; font-size: 1.25rem;
+  color: #163a6a; margin: 0 0 24px;
+}
+.hero .statement{ max-width: 58ch; font-size: 1.08rem; color: var(--ink); }
+.hero .links{
+  margin-top: 26px; display: flex; flex-wrap: wrap; gap: 8px 10px;
+  font-family: var(--sans); font-size: 0.95rem; font-weight: 500;
+}
+.hero .links a{
+  padding: 6px 14px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--paper);
+}
+.hero .links a:hover{ background: var(--accent-wash); border-color: var(--accent); text-decoration: none; }
+.hero .links a::before{ content: none; }
+
+.hero-grid{ display: grid; grid-template-columns: 200px 1fr; gap: 40px; align-items: start; }
+.hero-photo{
+  width: 200px; height: 240px; object-fit: cover;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--paper-tint); padding: 4px;
+}
+.hero-text .eyebrow{ margin-top: 0; }
+
+/* ---------- Sections ---------- */
+section{ padding: 56px 0; border-bottom: 1px solid var(--line); }
+section:last-of-type{ border-bottom: none; }
+.section-head{
+  position: relative;
+  display: flex; align-items: baseline; gap: 14px;
+  margin-bottom: 28px; padding-bottom: 10px; border-bottom: 2px solid var(--ink);
+}
+/* normal density curve resting on the heading rule */
+.section-head::after{
+  content: ""; position: absolute; right: 0; bottom: -2px;
+  width: 120px; height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 30'%3E%3Cpath d='M0.0,27.7 L2.0,27.6 L4.0,27.5 L6.0,27.4 L8.0,27.2 L10.0,26.9 L12.0,26.7 L14.0,26.3 L16.0,25.9 L18.0,25.4 L20.0,24.8 L22.0,24.1 L24.0,23.3 L26.0,22.3 L28.0,21.3 L30.0,20.2 L32.0,19.0 L34.0,17.7 L36.0,16.3 L38.0,14.9 L40.0,13.4 L42.0,12.0 L44.0,10.6 L46.0,9.2 L48.0,8.0 L50.0,6.8 L52.0,5.8 L54.0,5.1 L56.0,4.5 L58.0,4.1 L60.0,4.0 L62.0,4.1 L64.0,4.5 L66.0,5.1 L68.0,5.8 L70.0,6.8 L72.0,8.0 L74.0,9.2 L76.0,10.6 L78.0,12.0 L80.0,13.4 L82.0,14.9 L84.0,16.3 L86.0,17.7 L88.0,19.0 L90.0,20.2 L92.0,21.3 L94.0,22.3 L96.0,23.3 L98.0,24.1 L100.0,24.8 L102.0,25.4 L104.0,25.9 L106.0,26.3 L108.0,26.7 L110.0,26.9 L112.0,27.2 L114.0,27.4 L116.0,27.5 L118.0,27.6 L120.0,27.7 L120,30 L0,30 Z' fill='%231f4e8c' fill-opacity='.10'/%3E%3Cpath d='M0.0,27.7 L2.0,27.6 L4.0,27.5 L6.0,27.4 L8.0,27.2 L10.0,26.9 L12.0,26.7 L14.0,26.3 L16.0,25.9 L18.0,25.4 L20.0,24.8 L22.0,24.1 L24.0,23.3 L26.0,22.3 L28.0,21.3 L30.0,20.2 L32.0,19.0 L34.0,17.7 L36.0,16.3 L38.0,14.9 L40.0,13.4 L42.0,12.0 L44.0,10.6 L46.0,9.2 L48.0,8.0 L50.0,6.8 L52.0,5.8 L54.0,5.1 L56.0,4.5 L58.0,4.1 L60.0,4.0 L62.0,4.1 L64.0,4.5 L66.0,5.1 L68.0,5.8 L70.0,6.8 L72.0,8.0 L74.0,9.2 L76.0,10.6 L78.0,12.0 L80.0,13.4 L82.0,14.9 L84.0,16.3 L86.0,17.7 L88.0,19.0 L90.0,20.2 L92.0,21.3 L94.0,22.3 L96.0,23.3 L98.0,24.1 L100.0,24.8 L102.0,25.4 L104.0,25.9 L106.0,26.3 L108.0,26.7 L110.0,26.9 L112.0,27.2 L114.0,27.4 L116.0,27.5 L118.0,27.6 L120.0,27.7' fill='none' stroke='%231f4e8c' stroke-width='1.4'/%3E%3C/svg%3E") no-repeat right bottom / 100% 100%;
+  pointer-events: none;
+}
+.section-num{ font-family: var(--serif); font-style: italic; color: var(--accent); font-size: 1.05rem; }
+.section-num{ display: none; }
+.section-head h2{ font-family: var(--serif); font-weight: 600; font-size: 1.55rem; margin: 0; }
+
+.about-body p{ max-width: 68ch; }
+.about-body p + p{ margin-top: 14px; }
+
+/* ---------- Publications ---------- */
+.catalog{ display: flex; flex-direction: column; gap: 0; }
+.catalog-status{ font-family: var(--sans); font-size: 0.95rem; color: var(--ink-soft); margin: 0; }
+.catalog-status.error{ color: #a12a2a; }
+
+.card{
+  position: relative;
+  background: transparent;
+  border: none; border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 20px 0;
+}
+.card:first-child{ border-top: none; padding-top: 0; }
+/* data-tag text (e.g. "Journal", "Preprint") as a small label */
+.card::before{
+  content: attr(data-tag);
+  display: inline-block; margin-bottom: 8px;
+  font-family: var(--sans); font-size: 0.78rem; font-weight: 600; letter-spacing: 0.03em;
+  color: var(--accent); background: var(--accent-wash);
+  padding: 2px 9px; border-radius: var(--radius);
+}
+.card h3{ font-family: var(--serif); font-weight: 600; font-size: 1.12rem; line-height: 1.4; margin: 0 0 4px; }
+.card .venue{ font-style: italic; color: var(--ink-soft); margin: 0; }
+.card .meta{
+  margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 16px;
+  font-family: var(--sans); font-size: 0.9rem; color: var(--ink-soft);
+}
+.card .meta a{ color: var(--accent); }
+
+/* ---------- Teaching ---------- */
+.teach-list{ list-style: none; margin: 0; padding: 0; }
+.teach-list li{
+  display: grid; grid-template-columns: 110px 1fr; gap: 18px;
+  padding: 14px 0; border-top: 1px solid var(--line);
+}
+.teach-list li:first-child{ border-top: none; }
+.teach-list .code{
+  font-family: var(--mono); font-size: 0.88rem; color: var(--accent);
+  font-variant-numeric: tabular-nums; padding-top: 2px;
+}
+.teach-list .title{ font-weight: 600; }
+.teach-list .term{ color: var(--ink-soft); font-size: 0.95rem; font-style: italic; }
+
+/* ---------- Footer / contact ---------- */
+footer{ padding: 40px 0 60px; background: var(--paper-tint); border-top: 1px solid var(--line); }
+footer .grid{ display: flex; flex-wrap: wrap; gap: 32px; font-family: var(--sans); font-size: 0.98rem; }
+footer .grid div{ min-width: 160px; }
+footer .label{
+  display: block; color: var(--ink-soft); font-size: 0.85rem; font-weight: 600;
+  margin-bottom: 2px;
+}
+footer .stamp{
+  margin-top: 36px; font-family: var(--sans); font-size: 0.82rem; color: var(--ink-soft);
+  display: inline-block;
+}
+footer .stamp::after{ content: " \220E"; color: var(--accent); font-size: 1rem; }   /* Q.E.D. square */
+
+/* ---------- Mobile ---------- */
+@media (max-width: 620px){
+  body{ font-size: 1rem; }
+  .hero{ padding: 56px 0 48px; }
+  .hero::before{
+    background-size: 100% 100%; opacity: 0.25;
+    -webkit-mask-image: none; mask-image: none;
+  }
+  .hero-grid{ grid-template-columns: 1fr; gap: 24px; }
+  .hero-photo{ width: 140px; height: 168px; }
+  .nav-links{ display: none; }
+  .section-head::after{ width: 80px; height: 20px; }
+  .teach-list li{ grid-template-columns: 1fr; gap: 4px; }
+}
+/* ---------- Team ---------- */
+.team-group{
+  font-family: var(--serif); font-size: 1.25rem; font-weight: 600;
+  color: var(--accent-deep);
+  margin: 36px 0 18px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
+}
+.section-head + .team-group{ margin-top: 0; }
+
+.team-list{
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 28px;
+}
+.team-list .photo{
+  width: 150px; height: 150px; object-fit: cover; display: block;
+  border: 1px solid var(--line); border-radius: var(--radius);
+  background: var(--paper-tint); padding: 4px;
+}
+.team-list .name{ font-family: var(--serif); font-size: 1.1rem; font-weight: 600; margin: 12px 0 2px; }
+.team-list .designation{ font-style: italic; color: var(--ink-soft); margin: 0; }
+.team-list .department,
+.team-list .institute{ margin: 0; font-size: 0.95rem; }
+.team-list .email,
+.team-list .interest{ margin: 6px 0 0; font-family: var(--sans); font-size: 0.92rem; color: var(--ink-soft); }
+.calc-buttons {
+  display: flex;
+  justify-content: flex-end;   /* right side */
+  gap: 20px;
+  padding: 20px 30px;
+}.calc-btn {
+  padding: 12px 22px;
+  font-size: 15px;
+  background: #18185598;
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(118, 173, 209, 0.25);
+}
+.calc-btn:hover {
+  background: #30264d;
+}

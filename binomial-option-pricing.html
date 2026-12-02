@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Binomial Option Pricing</title>
+  <style>
+    body { margin:0; background:#f0f2f5; font-family:Arial, sans-serif; color:#222; }
+    .wrap { max-width:900px; margin:24px auto; padding:0 16px; }
+    h1 { font-size:22px; margin:0 0 16px; }
+    .card { background:#fff; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,.12); padding:16px; margin-bottom:20px; }
+    .card h2 { font-size:17px; margin:0 0 12px; }
+    .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:12px; }
+    .controls label { display:flex; flex-direction:column; font-size:13px; gap:4px; }
+    .controls input { width:90px; padding:6px 8px; font-size:14px; border:1px solid #ccc; border-radius:6px; }
+    .controls button { padding:8px 16px; font-size:14px; border:none; border-radius:6px; background:#4caf50; color:#fff; cursor:pointer; }
+    .controls button:hover { background:#43a047; }
+    .results { display:flex; flex-wrap:wrap; gap:12px; }
+    .stat { flex:1 1 160px; background:#f6f8fa; border-radius:8px; padding:10px 12px; }
+    .stat .k { font-size:12px; color:#5a6479; }
+    .stat .v { font-size:22px; font-weight:bold; font-variant-numeric:tabular-nums; margin-top:4px; }
+    .error { color:#c62828; font-size:14px; margin-top:8px; min-height:1em; }
+    .note { font-size:12px; color:#5a6479; margin:8px 0 0; }
+    canvas { width:100%; height:420px; display:block; border:1px solid #e3e3e3; border-radius:6px; background:#fff; }
+    details { margin-top:4px; }
+    summary { cursor:pointer; font-weight:bold; }
+    pre { background:#f6f8fa; padding:12px; border-radius:6px; overflow:auto; font-size:13px; line-height:1.4; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Binomial Option Pricing (European Call &amp; Put)</h1>
+
+  <div class="card">
+    <h2>binomial_option_pricing(S, K, u, d, r, T, N)</h2>
+    <div class="controls">
+      <label>S (spot price)<input id="inS" type="number" step="any" min="0" value="100"></label>
+      <label>K (strike)<input id="inK" type="number" step="any" min="0" value="100"></label>
+      <label>u (up factor)<input id="inU" type="number" step="any" min="0" value="1.2"></label>
+      <label>d (down factor)<input id="inD" type="number" step="any" min="0" value="0.8"></label>
+      <label>r (rate)<input id="inR" type="number" step="any" value="0.05"></label>
+      <label>T (years)<input id="inT" type="number" step="any" min="0" value="1"></label>
+      <label>N (steps)<input id="inN" type="number" step="1" min="1" max="30" value="3"></label>
+      <button type="button" id="run">Calculate</button>
+    </div>
+    <div class="results">
+      <div class="stat"><div class="k">Risk-neutral probability p</div><div class="v" id="outP">–</div></div>
+      <div class="stat"><div class="k">European Call Price</div><div class="v" id="outCall">–</div></div>
+      <div class="stat"><div class="k">European Put Price</div><div class="v" id="outPut">–</div></div>
+    </div>
+    <div class="error" id="err"></div>
+    <p class="note">N is capped at 30. Node labels are hidden when N &gt; 12 so the trees stay readable.</p>
+  </div>
+
+  <div class="card">
+    <h2>Stock Price Binomial Tree</h2>
+    <canvas id="stockCanvas"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>European Call Option Value Tree</h2>
+    <canvas id="callCanvas"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>European Put Option Value Tree</h2>
+    <canvas id="putCanvas"></canvas>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Original Python source</summary>
+<pre>import numpy as np
+import matplotlib.pyplot as plt
+
+
+def binomial_option_pricing(S, K, u, d, r, T, N):
+
+    # Time step and risk-neutral probability
+    dt = T / N
+    p = (np.exp(r * dt) - d) / (u - d)
+
+    if not (0 &lt;= p &lt;= 1):
+        raise ValueError("Risk-neutral probability must be between 0 and 1.")
+
+    discount = np.exp(-r * dt)
+
+    # ------------------------------------------------
+    # 1. Construct Stock Price Tree
+    # ------------------------------------------------
+
+    stock_tree = []
+
+    for i in range(N + 1):
+        level = []
+        for j in range(i + 1):
+            price = S * (u ** j) * (d ** (i - j))
+            level.append(price)
+        stock_tree.append(level)
+
+    # ------------------------------------------------
+    # 2. Terminal Payoffs for Call and Put
+    # ------------------------------------------------
+
+    call_tree = [[None] * (i + 1) for i in range(N + 1)]
+    put_tree = [[None] * (i + 1) for i in range(N + 1)]
+
+    for j in range(N + 1):
+
+        ST = stock_tree[N][j]
+
+        call_tree[N][j] = max(ST - K, 0)
+        put_tree[N][j] = max(K - ST, 0)
+
+    # ------------------------------------------------
+    # 3. Backward Induction
+    # ------------------------------------------------
+
+    for i in range(N - 1, -1, -1):
+
+        for j in range(i + 1):
+
+            call_tree[i][j] = discount * (
+                p * call_tree[i + 1][j + 1]
+                + (1 - p) * call_tree[i + 1][j]
+            )
+
+            put_tree[i][j] = discount * (
+                p * put_tree[i + 1][j + 1]
+                + (1 - p) * put_tree[i + 1][j]
+            )
+
+    # Option prices at time zero
+    call_price = call_tree[0][0]
+    put_price = put_tree[0][0]
+
+    print("Risk-neutral probability =", round(p, 4))
+    print("European Call Price =", round(call_price, 4))
+    print("European Put Price  =", round(put_price, 4))
+
+    # ------------------------------------------------
+    # 4. Function to Plot a Binomial Tree
+    # ------------------------------------------------
+
+    def plot_tree(tree, title, ylabel):
+
+        plt.figure(figsize=(10, 6))
+
+        for i in range(N + 1):
+
+            for j in range(i + 1):
+
+                x = i
+                y = 2 * j - i
+                value = tree[i][j]
+
+                # Draw branches
+                if i &lt; N:
+                    plt.plot([x, x+1], [y, y+1],
+                             'b-', alpha=0.5)
+                    plt.plot([x, x+1], [y, y-1],
+                             'b-', alpha=0.5)
+
+                plt.scatter(x, y, color='red', s=40)
+
+                plt.text(x, y + 0.12, f"{value:.2f}",
+                         ha='center', fontsize=9)
+
+        plt.title(title)
+        plt.xlabel("Time Step")
+        plt.ylabel(ylabel)
+        plt.xticks(range(N + 1))
+        plt.grid(alpha=0.3)
+        plt.tight_layout()
+        plt.show()
+
+    # ------------------------------------------------
+    # 5. Plot All Three Trees
+    # ------------------------------------------------
+
+    plot_tree(stock_tree, "Stock Price Binomial Tree",
+              "Stock Price")
+
+    plot_tree(call_tree, "European Call Option Value Tree",
+              "Call Option Value")
+
+    plot_tree(put_tree, "European Put Option Value Tree",
+              "Put Option Value")
+
+    return call_price, put_price, stock_tree, call_tree, put_tree
+
+
+# ====================================================
+# Example
+# ====================================================
+
+S = 100
+K = 100
+u = 1.2
+d = 0.8
+r = 0.05
+T = 1
+N = 3
+
+call, put, stock, call_tree, put_tree = binomial_option_pricing(
+    S, K, u, d, r, T, N
+)</pre>
+    </details>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Port of binomial_option_pricing(S, K, u, d, r, T, N)
+  function binomialOptionPricing(S, K, u, d, r, T, N) {
+    var dt = T / N;
+    var p = (Math.exp(r * dt) - d) / (u - d);
+    if (!(p >= 0 && p <= 1)) {
+      throw new Error('Risk-neutral probability must be between 0 and 1 (got p = ' +
+        (isFinite(p) ? p.toFixed(4) : p) + '). Check that d < e^(r·dt) < u.');
+    }
+    var discount = Math.exp(-r * dt);
+
+    // 1. Stock price tree
+    var stock = [];
+    for (var i = 0; i <= N; i++) {
+      var level = [];
+      for (var j = 0; j <= i; j++) level.push(S * Math.pow(u, j) * Math.pow(d, i - j));
+      stock.push(level);
+    }
+
+    // 2. Terminal payoffs
+    var call = [], put = [];
+    for (i = 0; i <= N; i++) { call.push(new Array(i + 1)); put.push(new Array(i + 1)); }
+    for (j = 0; j <= N; j++) {
+      var ST = stock[N][j];
+      call[N][j] = Math.max(ST - K, 0);
+      put[N][j] = Math.max(K - ST, 0);
+    }
+
+    // 3. Backward induction
+    for (i = N - 1; i >= 0; i--) {
+      for (j = 0; j <= i; j++) {
+        call[i][j] = discount * (p * call[i + 1][j + 1] + (1 - p) * call[i + 1][j]);
+        put[i][j] = discount * (p * put[i + 1][j + 1] + (1 - p) * put[i + 1][j]);
+      }
+    }
+
+    return { p: p, call: call[0][0], put: put[0][0], stockTree: stock, callTree: call, putTree: put };
+  }
+
+  // 4. Plot a binomial tree (x = time step, y = 2j - i)
+  function plotTree(canvas, tree, N, ylabel) {
+    var dpr = window.devicePixelRatio || 1;
+    var W = canvas.clientWidth, H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    var m = { l: 56, r: 40, t: 28, b: 44 };
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var ymax = Math.max(N, 1) + 0.6, ymin = -ymax;
+    var X = function (x) { return m.l + (N === 0 ? 0.5 : x / N) * pw; };
+    var Y = function (y) { return m.t + (1 - (y - ymin) / (ymax - ymin)) * ph; };
+
+    // grid + x ticks
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#555'; ctx.font = '12px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    var tickEvery = N > 15 ? 5 : 1;
+    for (var i = 0; i <= N; i++) {
+      ctx.beginPath(); ctx.moveTo(X(i), m.t); ctx.lineTo(X(i), m.t + ph); ctx.stroke();
+      if (i % tickEvery === 0 || i === N) ctx.fillText(String(i), X(i), m.t + ph + 6);
+    }
+    ctx.fillText('Time Step', m.l + pw / 2, H - 18);
+
+    // y label
+    ctx.save();
+    ctx.translate(16, m.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textBaseline = 'middle'; ctx.fillText(ylabel, 0, 0);
+    ctx.restore();
+
+    // branches
+    ctx.strokeStyle = 'rgba(30,90,200,0.5)'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (i = 0; i < N; i++) {
+      for (var j = 0; j <= i; j++) {
+        var y = 2 * j - i;
+        ctx.moveTo(X(i), Y(y)); ctx.lineTo(X(i + 1), Y(y + 1));
+        ctx.moveTo(X(i), Y(y)); ctx.lineTo(X(i + 1), Y(y - 1));
+      }
+    }
+    ctx.stroke();
+
+    // nodes + labels
+    var showLabels = N <= 12;
+    var r = N > 20 ? 2.5 : 4;
+    ctx.textBaseline = 'bottom'; ctx.font = '11px Arial';
+    for (i = 0; i <= N; i++) {
+      for (j = 0; j <= i; j++) {
+        var cx = X(i), cy = Y(2 * j - i);
+        ctx.fillStyle = '#e53935';
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        if (showLabels) {
+          ctx.fillStyle = '#222';
+          ctx.fillText(tree[i][j].toFixed(2), cx, cy - 6);
+        }
+      }
+    }
+  }
+
+  function num(id) { return parseFloat(document.getElementById(id).value); }
+
+  function run() {
+    var err = document.getElementById('err');
+    err.textContent = '';
+    var S = num('inS'), K = num('inK'), u = num('inU'), d = num('inD'),
+        r = num('inR'), T = num('inT'), N = Math.round(num('inN'));
+    try {
+      if ([S, K, u, d, r, T, N].some(function (v) { return !isFinite(v); })) throw new Error('Please fill in every field with a number.');
+      if (N < 1 || N > 30) throw new Error('N must be an integer between 1 and 30.');
+      if (T <= 0) throw new Error('T must be greater than 0.');
+      if (!(u > d)) throw new Error('u must be greater than d.');
+      if (d <= 0) throw new Error('d must be greater than 0.');
+      document.getElementById('inN').value = N;
+
+      var res = binomialOptionPricing(S, K, u, d, r, T, N);
+      document.getElementById('outP').textContent = res.p.toFixed(4);
+      document.getElementById('outCall').textContent = res.call.toFixed(4);
+      document.getElementById('outPut').textContent = res.put.toFixed(4);
+      plotTree(document.getElementById('stockCanvas'), res.stockTree, N, 'Stock Price');
+      plotTree(document.getElementById('callCanvas'), res.callTree, N, 'Call Option Value');
+      plotTree(document.getElementById('putCanvas'), res.putTree, N, 'Put Option Value');
+      last = res; lastN = N;
+    } catch (e) {
+      err.textContent = e.message;
+      ['outP', 'outCall', 'outPut'].forEach(function (id) { document.getElementById(id).textContent = '–'; });
+    }
+  }
+
+  var last = null, lastN = 0;
+  document.getElementById('run').addEventListener('click', run);
+  document.querySelectorAll('.controls input').forEach(function (el) {
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+  });
+  window.addEventListener('resize', function () {
+    if (!last) return;
+    plotTree(document.getElementById('stockCanvas'), last.stockTree, lastN, 'Stock Price');
+    plotTree(document.getElementById('callCanvas'), last.callTree, lastN, 'Call Option Value');
+    plotTree(document.getElementById('putCanvas'), last.putTree, lastN, 'Put Option Value');
+  });
+  window.addEventListener('load', run);
+})();
+</script>
+</body>
+</html>

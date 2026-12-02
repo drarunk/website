@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Poisson &amp; Brownian Motion Sample Paths</title>
+  <style>
+    body { margin:0; background:#f0f2f5; font-family:Arial, sans-serif; color:#222; }
+    .wrap { max-width:900px; margin:24px auto; padding:0 16px; }
+    h1 { font-size:22px; margin:0 0 16px; }
+    .card { background:#fff; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,.12); padding:16px; margin-bottom:20px; }
+    .card h2 { font-size:17px; margin:0 0 12px; }
+    .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:12px; }
+    .controls label { display:flex; flex-direction:column; font-size:13px; gap:4px; }
+    .controls input { width:110px; padding:6px 8px; font-size:14px; border:1px solid #ccc; border-radius:6px; }
+    .controls button { padding:8px 16px; font-size:14px; border:none; border-radius:6px; background:#4caf50; color:#fff; cursor:pointer; }
+    .controls button:hover { background:#43a047; }
+    canvas { width:100%; height:420px; display:block; border:1px solid #e3e3e3; border-radius:6px; background:#fff; }
+    details { margin-top:4px; }
+    summary { cursor:pointer; font-weight:bold; }
+    pre { background:#f6f8fa; padding:12px; border-radius:6px; overflow:auto; font-size:13px; line-height:1.4; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Stochastic Process Sample Paths</h1>
+
+  <div class="card">
+    <h2>Poisson Process — poipaths(N, lam, paths)</h2>
+    <div class="controls">
+      <label>N (steps)<input id="poiN" type="number" min="10" max="100000" step="1" value="1000"></label>
+      <label>lam (arrival rate)<input id="poiLam" type="number" min="0" step="any" value="10"></label>
+      <label>paths<input id="poiPaths" type="number" min="1" max="50" step="1" value="5"></label>
+      <button type="button" id="poiRun">Simulate</button>
+    </div>
+    <canvas id="poiCanvas"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Standard Brownian Motion — bmpaths(N, paths)</h2>
+    <div class="controls">
+      <label>N (steps)<input id="bmN" type="number" min="10" max="100000" step="1" value="1000"></label>
+      <label>paths<input id="bmPaths" type="number" min="1" max="50" step="1" value="5"></label>
+      <button type="button" id="bmRun">Simulate</button>
+    </div>
+    <canvas id="bmCanvas"></canvas>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Original Python source</summary>
+<pre>import numpy as np
+import matplotlib.pyplot as plt
+import math
+from math import sin, pow, pi, log
+import pandas as pd
+
+def poipaths(N = 1000, lam = .01, paths =5):
+    for i in range(paths):
+            rng = np.arange(0,1, 1.0/N)
+            rvs = np.random.poisson(lam*1.0/N, N)
+            incr = list(rvs)
+            incr.insert(0,0.0)
+            rng = list(rng)
+            rng.append(1.0)
+            ar = np.array(incr)
+            cms = ar.cumsum()
+            ff = plt.plot(np.array(rng), cms)
+    plt.xlabel('t')
+    plt.ylabel('N(t)')
+    title = 'Poisson Process Sample Paths with arrival rate %f' %(lam)
+    plt.title(title)
+    plt.show(ff)
+
+
+def bmpaths(N = 1000, paths =5):
+    for i in range(paths):
+            rng = np.arange(0, 1, 1.0/N)
+            rvs = np.random.normal(0, 1, N)
+            incr = list(map(lambda x: x*math.sqrt(1.0/N), rvs))
+            incr.insert(0,0.0)
+            rng = list(rng)
+            rng.append(1.0)
+            ar = np.array(incr)
+            cms = ar.cumsum()
+            ff = plt.plot(np.array(rng), cms)
+    ub = list(map(lambda x: 3*math.sqrt(x), rng))
+    lb = list(map(lambda x: -3*math.sqrt(x), rng))
+    plt.plot(np.array(rng), ub)
+    plt.plot(np.array(rng), lb)
+    plt.xlabel('t')
+    plt.ylabel('B(t)')
+    plt.title('Standard Brownian Motion Sample Paths')
+    plt.show(ff)</pre>
+    </details>
+  </div>
+</div>
+
+<script>
+  // matplotlib default colour cycle
+  var COLORS = ['#1f77b4','#ff7f0e','#2ca02c','#d62728','#9467bd','#8c564b','#e377c2','#7f7f7f','#bcbd22','#17becf'];
+
+  // ---------- random number generators ----------
+  function randNormal() {               // Box–Muller, N(0,1)
+    var u = 0, v = 0;
+    while (u === 0) u = Math.random();
+    while (v === 0) v = Math.random();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  }
+  function randPoisson(mean) {          // Knuth for small means, normal approx for large
+    if (mean <= 0) return 0;
+    if (mean > 30) return Math.max(0, Math.round(mean + Math.sqrt(mean) * randNormal()));
+    var L = Math.exp(-mean), k = 0, p = 1;
+    do { k++; p *= Math.random(); } while (p > L);
+    return k - 1;
+  }
+
+  // time grid: np.arange(0,1,1/N) with 1.0 appended -> N+1 points
+  function timeGrid(N) {
+    var t = [];
+    for (var i = 0; i < N; i++) t.push(i / N);
+    t.push(1.0);
+    return t;
+  }
+  // cumulative sum of [0, incr_1, ..., incr_N]
+  function cumsumFromZero(incr) {
+    var out = [0], s = 0;
+    for (var i = 0; i < incr.length; i++) { s += incr[i]; out.push(s); }
+    return out;
+  }
+
+  // ---------- plotting ----------
+  function niceTicks(min, max, count) {
+    var span = max - min;
+    if (span <= 0) { span = 1; }
+    var step = Math.pow(10, Math.floor(Math.log10(span / count)));
+    var err = (count * step) / span;
+    if (err <= 0.15) step *= 10; else if (err <= 0.35) step *= 5; else if (err <= 0.75) step *= 2;
+    var ticks = [];
+    for (var v = Math.ceil(min / step) * step; v <= max + step * 1e-9; v += step) ticks.push(+v.toFixed(10));
+    return ticks;
+  }
+
+  function plot(canvas, series, opts) {
+    var dpr = window.devicePixelRatio || 1;
+    var W = canvas.clientWidth, H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    var m = { l: 64, r: 20, t: 40, b: 50 };
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+
+    var ymin = Infinity, ymax = -Infinity;
+    series.forEach(function (s) { s.y.forEach(function (v) { if (v < ymin) ymin = v; if (v > ymax) ymax = v; }); });
+    if (ymin === ymax) { ymin -= 1; ymax += 1; }
+    var pad = (ymax - ymin) * 0.05; ymin -= pad; ymax += pad;
+
+    var X = function (x) { return m.l + x * pw; };
+    var Y = function (y) { return m.t + (1 - (y - ymin) / (ymax - ymin)) * ph; };
+
+    // grid + ticks
+    ctx.font = '12px Arial'; ctx.fillStyle = '#333'; ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    niceTicks(0, 1, 5).forEach(function (v) {
+      ctx.beginPath(); ctx.moveTo(X(v), m.t); ctx.lineTo(X(v), m.t + ph); ctx.stroke();
+      ctx.fillText(String(v), X(v), m.t + ph + 6);
+    });
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    niceTicks(ymin, ymax, 6).forEach(function (v) {
+      if (v < ymin || v > ymax) return;
+      ctx.beginPath(); ctx.moveTo(m.l, Y(v)); ctx.lineTo(m.l + pw, Y(v)); ctx.stroke();
+      ctx.fillText(String(v), m.l - 6, Y(v));
+    });
+
+    // axes box
+    ctx.strokeStyle = '#333'; ctx.strokeRect(m.l, m.t, pw, ph);
+
+    // series
+    ctx.save();
+    ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
+    series.forEach(function (s, i) {
+      ctx.strokeStyle = COLORS[i % COLORS.length]; ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (var k = 0; k < s.x.length; k++) {
+        var px = X(s.x[k]), py = Y(s.y[k]);
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    });
+    ctx.restore();
+
+    // labels
+    ctx.fillStyle = '#222'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '14px Arial'; ctx.fillText(opts.title, m.l + pw / 2, m.t - 14);
+    ctx.font = '13px Arial'; ctx.fillText(opts.xlabel, m.l + pw / 2, H - 10);
+    ctx.save(); ctx.translate(16, m.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.fillText(opts.ylabel, 0, 0); ctx.restore();
+  }
+
+  // ---------- poipaths ----------
+  function poipaths(N, lam, paths) {
+    var t = timeGrid(N), series = [];
+    for (var i = 0; i < paths; i++) {
+      var incr = [];
+      for (var k = 0; k < N; k++) incr.push(randPoisson(lam * 1.0 / N));
+      series.push({ x: t, y: cumsumFromZero(incr) });
+    }
+    plot(document.getElementById('poiCanvas'), series, {
+      title: 'Poisson Process Sample Paths with arrival rate ' + lam.toFixed(6),
+      xlabel: 't', ylabel: 'N(t)'
+    });
+  }
+
+  // ---------- bmpaths ----------
+  function bmpaths(N, paths) {
+    var t = timeGrid(N), series = [], dt = Math.sqrt(1.0 / N);
+    for (var i = 0; i < paths; i++) {
+      var incr = [];
+      for (var k = 0; k < N; k++) incr.push(randNormal() * dt);
+      series.push({ x: t, y: cumsumFromZero(incr) });
+    }
+    series.push({ x: t, y: t.map(function (x) { return 3 * Math.sqrt(x); }) });   // upper bound
+    series.push({ x: t, y: t.map(function (x) { return -3 * Math.sqrt(x); }) });  // lower bound
+    plot(document.getElementById('bmCanvas'), series, {
+      title: 'Standard Brownian Motion Sample Paths',
+      xlabel: 't', ylabel: 'B(t)'
+    });
+  }
+
+  // ---------- wiring ----------
+  function intVal(id, def, lo, hi) {
+    var v = parseInt(document.getElementById(id).value, 10);
+    if (!isFinite(v)) v = def;
+    return Math.min(hi, Math.max(lo, v));
+  }
+  function runPoi() {
+    var lam = parseFloat(document.getElementById('poiLam').value);
+    if (!isFinite(lam) || lam < 0) lam = 10;
+    poipaths(intVal('poiN', 1000, 10, 100000), lam, intVal('poiPaths', 5, 1, 50));
+  }
+  function runBm() {
+    bmpaths(intVal('bmN', 1000, 10, 100000), intVal('bmPaths', 5, 1, 50));
+  }
+  document.getElementById('poiRun').addEventListener('click', runPoi);
+  document.getElementById('bmRun').addEventListener('click', runBm);
+  window.addEventListener('load', function () { runPoi(); runBm(); });
+</script>
+</body>
+</html>
