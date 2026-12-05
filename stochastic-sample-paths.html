@@ -26,18 +26,21 @@
     <h2>Poisson Process</h2>
     <div class="controls">
       <label>N (steps)<input id="poiN" type="number" min="10" max="100000" step="1" value="1000"></label>
-      <label>lam (arrival rate)<input id="poiLam" type="number" min="0" step="any" value="10"></label>
+      <label>&lambda; (arrival rate)<input id="poiLam" type="number" min="0" step="any" value="10"></label>
       <label>paths<input id="poiPaths" type="number" min="1" max="50" step="1" value="5"></label>
+      <label>T (time horizon)<input id="poiT" type="number" min="0.001" step="any" value="1"></label>
       <button type="button" id="poiRun">Simulate</button>
     </div>
     <canvas id="poiCanvas"></canvas>
   </div>
 
   <div class="card">
-    <h2>Standard Brownian Motion</h2>
+    <h2>Brownian Motion</h2>
     <div class="controls">
       <label>N (steps)<input id="bmN" type="number" min="10" max="100000" step="1" value="1000"></label>
+      <label>&sigma; (volatility)<input id="bmSigma" type="number" min="0" step="any" value="1"></label>
       <label>paths<input id="bmPaths" type="number" min="1" max="50" step="1" value="5"></label>
+      <label>T (time horizon)<input id="bmT" type="number" min="0.001" step="any" value="1"></label>
       <button type="button" id="bmRun">Simulate</button>
     </div>
     <canvas id="bmCanvas"></canvas>
@@ -64,14 +67,13 @@
     return k - 1;
   }
 
-  // time grid: np.arange(0,1,1/N) with 1.0 appended -> N+1 points
-  function timeGrid(N) {
+  // time grid: np.linspace(0, T, N+1)
+  function timeGrid(N, T) {
     var t = [];
-    for (var i = 0; i < N; i++) t.push(i / N);
-    t.push(1.0);
+    for (var i = 0; i <= N; i++) t.push(T * i / N);
     return t;
   }
-  // cumulative sum of [0, incr_1, ..., incr_N]
+  // np.insert(np.cumsum(incr), 0, 0)
   function cumsumFromZero(incr) {
     var out = [0], s = 0;
     for (var i = 0; i < incr.length; i++) { s += incr[i]; out.push(s); }
@@ -90,6 +92,7 @@
     return ticks;
   }
 
+  // series: { x, y, color, width, dashed, step, label }
   function plot(canvas, series, opts) {
     var dpr = window.devicePixelRatio || 1;
     var W = canvas.clientWidth, H = canvas.clientHeight;
@@ -100,19 +103,21 @@
 
     var m = { l: 64, r: 20, t: 40, b: 50 };
     var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var xmax = opts.xmax;
 
     var ymin = Infinity, ymax = -Infinity;
     series.forEach(function (s) { s.y.forEach(function (v) { if (v < ymin) ymin = v; if (v > ymax) ymax = v; }); });
     if (ymin === ymax) { ymin -= 1; ymax += 1; }
     var pad = (ymax - ymin) * 0.05; ymin -= pad; ymax += pad;
 
-    var X = function (x) { return m.l + x * pw; };
+    var X = function (x) { return m.l + (x / xmax) * pw; };
     var Y = function (y) { return m.t + (1 - (y - ymin) / (ymax - ymin)) * ph; };
 
     // grid + ticks
     ctx.font = '12px Arial'; ctx.fillStyle = '#333'; ctx.strokeStyle = '#eee'; ctx.lineWidth = 1;
     ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    niceTicks(0, 1, 5).forEach(function (v) {
+    niceTicks(0, xmax, 5).forEach(function (v) {
+      if (v > xmax) return;
       ctx.beginPath(); ctx.moveTo(X(v), m.t); ctx.lineTo(X(v), m.t + ph); ctx.stroke();
       ctx.fillText(String(v), X(v), m.t + ph + 6);
     });
@@ -129,16 +134,39 @@
     // series
     ctx.save();
     ctx.beginPath(); ctx.rect(m.l, m.t, pw, ph); ctx.clip();
-    series.forEach(function (s, i) {
-      ctx.strokeStyle = COLORS[i % COLORS.length]; ctx.lineWidth = 1.5;
+    series.forEach(function (s) {
+      ctx.strokeStyle = s.color; ctx.lineWidth = s.width;
+      ctx.setLineDash(s.dashed ? [6, 4] : []);
       ctx.beginPath();
       for (var k = 0; k < s.x.length; k++) {
         var px = X(s.x[k]), py = Y(s.y[k]);
-        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        if (k === 0) ctx.moveTo(px, py);
+        else if (s.step) { ctx.lineTo(px, Y(s.y[k - 1])); ctx.lineTo(px, py); } // where='post'
+        else ctx.lineTo(px, py);
       }
       ctx.stroke();
     });
     ctx.restore();
+    ctx.setLineDash([]);
+
+    // legend (only for labelled series)
+    var labelled = series.filter(function (s) { return s.label; });
+    if (labelled.length) {
+      ctx.font = '12px Arial'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      var lw = 0;
+      labelled.forEach(function (s) { lw = Math.max(lw, ctx.measureText(s.label).width); });
+      var bx = m.l + 10, by = m.t + 10, bw = lw + 50, bh = labelled.length * 20 + 8;
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.fillRect(bx, by, bw, bh);
+      ctx.strokeStyle = '#ccc'; ctx.lineWidth = 1; ctx.strokeRect(bx, by, bw, bh);
+      labelled.forEach(function (s, i) {
+        var ly = by + 14 + i * 20;
+        ctx.strokeStyle = s.color; ctx.lineWidth = s.width;
+        ctx.setLineDash(s.dashed ? [6, 4] : []);
+        ctx.beginPath(); ctx.moveTo(bx + 8, ly); ctx.lineTo(bx + 36, ly); ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = '#222'; ctx.fillText(s.label, bx + 42, ly);
+      });
+    }
 
     // labels
     ctx.fillStyle = '#222'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
@@ -148,33 +176,36 @@
     ctx.fillText(opts.ylabel, 0, 0); ctx.restore();
   }
 
-  // ---------- poipaths ----------
-  function poipaths(N, lam, paths) {
-    var t = timeGrid(N), series = [];
+  // ---------- poipaths(N, lam, paths, T) ----------
+  function poipaths(N, lam, paths, T) {
+    var dt = T / N, t = timeGrid(N, T), series = [];
     for (var i = 0; i < paths; i++) {
       var incr = [];
-      for (var k = 0; k < N; k++) incr.push(randPoisson(lam * 1.0 / N));
-      series.push({ x: t, y: cumsumFromZero(incr) });
+      for (var k = 0; k < N; k++) incr.push(randPoisson(lam * dt));   // independent Poisson increments
+      series.push({ x: t, y: cumsumFromZero(incr), color: COLORS[i % COLORS.length], width: 1.5, step: true });
     }
     plot(document.getElementById('poiCanvas'), series, {
-      title: 'Poisson Process Sample Paths with arrival rate ' + lam.toFixed(6),
-      xlabel: 't', ylabel: 'N(t)'
+      title: 'Poisson Process Sample Paths (λ = ' + lam.toFixed(3) + ')',
+      xlabel: 'Time (t)', ylabel: 'N(t)', xmax: T
     });
   }
 
-  // ---------- bmpaths ----------
-  function bmpaths(N, paths) {
-    var t = timeGrid(N), series = [], dt = Math.sqrt(1.0 / N);
+  // ---------- bmpaths(N, sigma, paths, T) ----------
+  function bmpaths(N, sigma, paths, T) {
+    var dt = T / N, t = timeGrid(N, T), series = [];
     for (var i = 0; i < paths; i++) {
       var incr = [];
-      for (var k = 0; k < N; k++) incr.push(randNormal() * dt);
-      series.push({ x: t, y: cumsumFromZero(incr) });
+      for (var k = 0; k < N; k++) incr.push(sigma * Math.sqrt(dt) * randNormal());   // Brownian increments
+      series.push({ x: t, y: cumsumFromZero(incr), color: COLORS[i % COLORS.length], width: 1 });
     }
-    series.push({ x: t, y: t.map(function (x) { return 3 * Math.sqrt(x); }) });   // upper bound
-    series.push({ x: t, y: t.map(function (x) { return -3 * Math.sqrt(x); }) });  // lower bound
+    // three-standard-deviation reference curves
+    series.push({ x: t, y: t.map(function (x) { return  3 * sigma * Math.sqrt(x); }),
+                  color: COLORS[paths % COLORS.length], width: 1.5, dashed: true, label: '3σ√t' });
+    series.push({ x: t, y: t.map(function (x) { return -3 * sigma * Math.sqrt(x); }),
+                  color: COLORS[(paths + 1) % COLORS.length], width: 1.5, dashed: true, label: '−3σ√t' });
     plot(document.getElementById('bmCanvas'), series, {
-      title: 'Standard Brownian Motion Sample Paths',
-      xlabel: 't', ylabel: 'B(t)'
+      title: 'Brownian Motion Sample Paths',
+      xlabel: 'Time (t)', ylabel: 'B(t)', xmax: T
     });
   }
 
@@ -184,13 +215,18 @@
     if (!isFinite(v)) v = def;
     return Math.min(hi, Math.max(lo, v));
   }
+  function floatVal(id, def, lo) {
+    var v = parseFloat(document.getElementById(id).value);
+    if (!isFinite(v) || v < lo) v = def;
+    return v;
+  }
   function runPoi() {
-    var lam = parseFloat(document.getElementById('poiLam').value);
-    if (!isFinite(lam) || lam < 0) lam = 10;
-    poipaths(intVal('poiN', 1000, 10, 100000), lam, intVal('poiPaths', 5, 1, 50));
+    poipaths(intVal('poiN', 1000, 10, 100000), floatVal('poiLam', 10, 0),
+             intVal('poiPaths', 5, 1, 50), floatVal('poiT', 1, 0.001));
   }
   function runBm() {
-    bmpaths(intVal('bmN', 1000, 10, 100000), intVal('bmPaths', 5, 1, 50));
+    bmpaths(intVal('bmN', 1000, 10, 100000), floatVal('bmSigma', 1, 0),
+            intVal('bmPaths', 5, 1, 50), floatVal('bmT', 1, 0.001));
   }
   document.getElementById('poiRun').addEventListener('click', runPoi);
   document.getElementById('bmRun').addEventListener('click', runBm);
