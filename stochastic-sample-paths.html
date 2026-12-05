@@ -55,43 +55,70 @@ import math
 from math import sin, pow, pi, log
 import pandas as pd
 
-def poipaths(N = 1000, lam = .01, paths =5, T=1):
+import numpy as np
+import matplotlib.pyplot as plt
+import math
+
+def poipaths(N=1000, lam=0.01, paths=5, T=1):
+
+    dt = T/N
+    t = np.linspace(0, T, N+1)
+
+    plt.figure(figsize=(10, 5))
+
     for i in range(paths):
-            rng = np.arange(0,1, float(T)/N)
-            rvs = np.random.poisson(lam*float(T)/N, N)
-            incr = list(rvs)
-            incr.insert(0,0.0)
-            rng = list(rng)
-            rng.append(T)
-            ar = np.array(incr)
-            cms = ar.cumsum()
-            ff = plt.plot(np.array(rng), cms)
-    plt.xlabel('t')
+
+        # Generate independent Poisson increments
+        rvs = np.random.poisson(lam*dt, N)
+
+        # Construct the counting process
+        cms = np.insert(np.cumsum(rvs), 0, 0)
+
+        # Plot the right-continuous sample path
+        plt.step(t, cms, where='post', linewidth=1.5)
+
+    plt.xlabel('Time (t)')
     plt.ylabel('N(t)')
-    title = 'Poisson Process Sample Paths with arrival rate %f' %(lam)
-    plt.title(title)
-    plt.show(ff)
+    plt.title('Poisson Process Sample Paths ($\lambda = %.3f$)' % lam)
+    plt.grid(alpha=0.3)
+    plt.show()
 
 
-def bmpaths(N = 1000, paths =5):
+def bmpaths(N=1000, sigma=1, paths=5, T=1):
+
+    dt = T/N
+    t = np.linspace(0, T, N+1)
+
+    plt.figure(figsize=(10, 5))
+
     for i in range(paths):
-            rng = np.arange(0, 1, 1.0/N)
-            rvs = np.random.normal(0, 1, N)
-            incr = list(map(lambda x: x*math.sqrt(1.0/N), rvs))
-            incr.insert(0,0.0)
-            rng = list(rng)
-            rng.append(1.0)
-            ar = np.array(incr)
-            cms = ar.cumsum()
-            ff = plt.plot(np.array(rng), cms)
-    ub = list(map(lambda x: 3*math.sqrt(x), rng))
-    lb = list(map(lambda x: -3*math.sqrt(x), rng))
-    plt.plot(np.array(rng), ub)
-    plt.plot(np.array(rng), lb)
-    plt.xlabel('t')
+
+        # Generate independent standard normal random variables
+        rvs = np.random.normal(0, 1, N)
+
+        # Generate Brownian increments
+        incr = sigma * np.sqrt(dt) * rvs
+
+        # Construct Brownian motion
+        cms = np.insert(np.cumsum(incr), 0, 0)
+
+        plt.plot(t, cms, linewidth=1)
+
+    # Three-standard-deviation reference curves
+    ub = 3*sigma*np.sqrt(t)
+    lb = -3*sigma*np.sqrt(t)
+
+    plt.plot(t, ub, '--', label=r'$3\sigma\sqrt{t}$')
+    plt.plot(t, lb, '--', label=r'$-3\sigma\sqrt{t}$')
+
+    plt.xlabel('Time (t)')
     plt.ylabel('B(t)')
-    plt.title('Standard Brownian Motion Sample Paths')
-    plt.show(ff)</pre>
+    plt.title('Brownian Motion Sample Paths')
+    plt.legend()
+    plt.grid(alpha=0.3)
+    plt.show()    
+
+</pre>
     </details>
   </div>
 </div>
