@@ -176,6 +176,8 @@
     ctx.fillText(opts.ylabel, 0, 0); ctx.restore();
   }
 
+  function fmt(v) { return String(+v.toFixed(3)); }   // 1 -> "1", 0.12345 -> "0.123"
+
   // ---------- poipaths(N, lam, paths, T) ----------
   function poipaths(N, lam, paths, T) {
     var dt = T / N, t = timeGrid(N, T), series = [];
@@ -185,7 +187,7 @@
       series.push({ x: t, y: cumsumFromZero(incr), color: COLORS[i % COLORS.length], width: 1.5, step: true });
     }
     plot(document.getElementById('poiCanvas'), series, {
-      title: 'Poisson Process Sample Paths (λ = ' + lam.toFixed(3) + ')',
+      title: 'Poisson Process Sample Paths (λ = ' + fmt(lam) + ', T = ' + fmt(T) + ')',
       xlabel: 'Time (t)', ylabel: 'N(t)', xmax: T
     });
   }
@@ -204,7 +206,7 @@
     series.push({ x: t, y: t.map(function (x) { return -3 * sigma * Math.sqrt(x); }),
                   color: COLORS[(paths + 1) % COLORS.length], width: 1.5, dashed: true, label: '−3σ√t' });
     plot(document.getElementById('bmCanvas'), series, {
-      title: 'Brownian Motion Sample Paths',
+      title: 'Brownian Motion Sample Paths (σ = ' + fmt(sigma) + ', T = ' + fmt(T) + ')',
       xlabel: 'Time (t)', ylabel: 'B(t)', xmax: T
     });
   }
