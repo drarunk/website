@@ -16,9 +16,6 @@
     .controls button { padding:8px 16px; font-size:14px; border:none; border-radius:6px; background:#4caf50; color:#fff; cursor:pointer; }
     .controls button:hover { background:#43a047; }
     canvas { width:100%; height:420px; display:block; border:1px solid #e3e3e3; border-radius:6px; background:#fff; }
-    details { margin-top:4px; }
-    summary { cursor:pointer; font-weight:bold; }
-    pre { background:#f6f8fa; padding:12px; border-radius:6px; overflow:auto; font-size:13px; line-height:1.4; }
   </style>
 </head>
 <body>
@@ -26,7 +23,7 @@
   <h1>Stochastic Process Sample Paths</h1>
 
   <div class="card">
-    <h2>Poisson Process — poipaths(N, lam, paths)</h2>
+    <h2>Poisson Process</h2>
     <div class="controls">
       <label>N (steps)<input id="poiN" type="number" min="10" max="100000" step="1" value="1000"></label>
       <label>lam (arrival rate)<input id="poiLam" type="number" min="0" step="any" value="10"></label>
@@ -37,7 +34,7 @@
   </div>
 
   <div class="card">
-    <h2>Standard Brownian Motion — bmpaths(N, paths)</h2>
+    <h2>Standard Brownian Motion</h2>
     <div class="controls">
       <label>N (steps)<input id="bmN" type="number" min="10" max="100000" step="1" value="1000"></label>
       <label>paths<input id="bmPaths" type="number" min="1" max="50" step="1" value="5"></label>
@@ -46,54 +43,6 @@
     <canvas id="bmCanvas"></canvas>
   </div>
 
-  <div class="card">
-    <details>
-      <summary>Original Python source</summary>
-<pre>import numpy as np
-import matplotlib.pyplot as plt
-import math
-from math import sin, pow, pi, log
-import pandas as pd
-
-def poipaths(N = 1000, lam = .01, paths =5):
-    for i in range(paths):
-            rng = np.arange(0,1, 1.0/N)
-            rvs = np.random.poisson(lam*1.0/N, N)
-            incr = list(rvs)
-            incr.insert(0,0.0)
-            rng = list(rng)
-            rng.append(1.0)
-            ar = np.array(incr)
-            cms = ar.cumsum()
-            ff = plt.plot(np.array(rng), cms)
-    plt.xlabel('t')
-    plt.ylabel('N(t)')
-    title = 'Poisson Process Sample Paths with arrival rate %f' %(lam)
-    plt.title(title)
-    plt.show(ff)
-
-
-def bmpaths(N = 1000, paths =5):
-    for i in range(paths):
-            rng = np.arange(0, 1, 1.0/N)
-            rvs = np.random.normal(0, 1, N)
-            incr = list(map(lambda x: x*math.sqrt(1.0/N), rvs))
-            incr.insert(0,0.0)
-            rng = list(rng)
-            rng.append(1.0)
-            ar = np.array(incr)
-            cms = ar.cumsum()
-            ff = plt.plot(np.array(rng), cms)
-    ub = list(map(lambda x: 3*math.sqrt(x), rng))
-    lb = list(map(lambda x: -3*math.sqrt(x), rng))
-    plt.plot(np.array(rng), ub)
-    plt.plot(np.array(rng), lb)
-    plt.xlabel('t')
-    plt.ylabel('B(t)')
-    plt.title('Standard Brownian Motion Sample Paths')
-    plt.show(ff)</pre>
-    </details>
-  </div>
 </div>
 
 <script>

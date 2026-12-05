@@ -22,9 +22,6 @@
     .error { color:#c62828; font-size:14px; margin-top:8px; min-height:1em; }
     .note { font-size:12px; color:#5a6479; margin:8px 0 0; }
     canvas { width:100%; height:420px; display:block; border:1px solid #e3e3e3; border-radius:6px; background:#fff; }
-    details { margin-top:4px; }
-    summary { cursor:pointer; font-weight:bold; }
-    pre { background:#f6f8fa; padding:12px; border-radius:6px; overflow:auto; font-size:13px; line-height:1.4; }
   </style>
 </head>
 <body>
@@ -32,7 +29,7 @@
   <h1>Binomial Option Pricing (European Call &amp; Put)</h1>
 
   <div class="card">
-    <h2>binomial_option_pricing(S, K, u, d, r, T, N)</h2>
+    <h2>Inputs</h2>
     <div class="controls">
       <label>S (spot price)<input id="inS" type="number" step="any" min="0" value="100"></label>
       <label>K (strike)<input id="inK" type="number" step="any" min="0" value="100"></label>
@@ -67,146 +64,6 @@
     <canvas id="putCanvas"></canvas>
   </div>
 
-  <div class="card">
-    <details>
-      <summary>Original Python source</summary>
-<pre>import numpy as np
-import matplotlib.pyplot as plt
-
-
-def binomial_option_pricing(S, K, u, d, r, T, N):
-
-    # Time step and risk-neutral probability
-    dt = T / N
-    p = (np.exp(r * dt) - d) / (u - d)
-
-    if not (0 &lt;= p &lt;= 1):
-        raise ValueError("Risk-neutral probability must be between 0 and 1.")
-
-    discount = np.exp(-r * dt)
-
-    # ------------------------------------------------
-    # 1. Construct Stock Price Tree
-    # ------------------------------------------------
-
-    stock_tree = []
-
-    for i in range(N + 1):
-        level = []
-        for j in range(i + 1):
-            price = S * (u ** j) * (d ** (i - j))
-            level.append(price)
-        stock_tree.append(level)
-
-    # ------------------------------------------------
-    # 2. Terminal Payoffs for Call and Put
-    # ------------------------------------------------
-
-    call_tree = [[None] * (i + 1) for i in range(N + 1)]
-    put_tree = [[None] * (i + 1) for i in range(N + 1)]
-
-    for j in range(N + 1):
-
-        ST = stock_tree[N][j]
-
-        call_tree[N][j] = max(ST - K, 0)
-        put_tree[N][j] = max(K - ST, 0)
-
-    # ------------------------------------------------
-    # 3. Backward Induction
-    # ------------------------------------------------
-
-    for i in range(N - 1, -1, -1):
-
-        for j in range(i + 1):
-
-            call_tree[i][j] = discount * (
-                p * call_tree[i + 1][j + 1]
-                + (1 - p) * call_tree[i + 1][j]
-            )
-
-            put_tree[i][j] = discount * (
-                p * put_tree[i + 1][j + 1]
-                + (1 - p) * put_tree[i + 1][j]
-            )
-
-    # Option prices at time zero
-    call_price = call_tree[0][0]
-    put_price = put_tree[0][0]
-
-    print("Risk-neutral probability =", round(p, 4))
-    print("European Call Price =", round(call_price, 4))
-    print("European Put Price  =", round(put_price, 4))
-
-    # ------------------------------------------------
-    # 4. Function to Plot a Binomial Tree
-    # ------------------------------------------------
-
-    def plot_tree(tree, title, ylabel):
-
-        plt.figure(figsize=(10, 6))
-
-        for i in range(N + 1):
-
-            for j in range(i + 1):
-
-                x = i
-                y = 2 * j - i
-                value = tree[i][j]
-
-                # Draw branches
-                if i &lt; N:
-                    plt.plot([x, x+1], [y, y+1],
-                             'b-', alpha=0.5)
-                    plt.plot([x, x+1], [y, y-1],
-                             'b-', alpha=0.5)
-
-                plt.scatter(x, y, color='red', s=40)
-
-                plt.text(x, y + 0.12, f"{value:.2f}",
-                         ha='center', fontsize=9)
-
-        plt.title(title)
-        plt.xlabel("Time Step")
-        plt.ylabel(ylabel)
-        plt.xticks(range(N + 1))
-        plt.grid(alpha=0.3)
-        plt.tight_layout()
-        plt.show()
-
-    # ------------------------------------------------
-    # 5. Plot All Three Trees
-    # ------------------------------------------------
-
-    plot_tree(stock_tree, "Stock Price Binomial Tree",
-              "Stock Price")
-
-    plot_tree(call_tree, "European Call Option Value Tree",
-              "Call Option Value")
-
-    plot_tree(put_tree, "European Put Option Value Tree",
-              "Put Option Value")
-
-    return call_price, put_price, stock_tree, call_tree, put_tree
-
-
-# ====================================================
-# Example
-# ====================================================
-
-S = 100
-K = 100
-u = 1.2
-d = 0.8
-r = 0.05
-T = 1
-N = 3
-
-call, put, stock, call_tree, put_tree = binomial_option_pricing(
-    S, K, u, d, r, T, N
-)</pre>
-    </details>
-  </div>
 </div>
 
 <script>
