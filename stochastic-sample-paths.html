@@ -55,14 +55,14 @@ import math
 from math import sin, pow, pi, log
 import pandas as pd
 
-def poipaths(N = 1000, lam = .01, paths =5):
+def poipaths(N = 1000, lam = .01, paths =5, T=1):
     for i in range(paths):
-            rng = np.arange(0,1, 1.0/N)
-            rvs = np.random.poisson(lam*1.0/N, N)
+            rng = np.arange(0,1, float(T)/N)
+            rvs = np.random.poisson(lam*float(T)/N, N)
             incr = list(rvs)
             incr.insert(0,0.0)
             rng = list(rng)
-            rng.append(1.0)
+            rng.append(T)
             ar = np.array(incr)
             cms = ar.cumsum()
             ff = plt.plot(np.array(rng), cms)
