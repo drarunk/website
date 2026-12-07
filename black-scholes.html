@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Black–Scholes Option Pricing</title>
+  <style>
+    body { margin:0; background:#f0f2f5; font-family:Arial, sans-serif; color:#222; }
+    .wrap { max-width:900px; margin:24px auto; padding:0 16px; }
+    h1 { font-size:22px; margin:0 0 16px; }
+    .card { background:#fff; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,.12); padding:16px; margin-bottom:20px; }
+    .card h2 { font-size:17px; margin:0 0 12px; }
+    .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:12px; }
+    .controls label { display:flex; flex-direction:column; font-size:13px; gap:4px; }
+    .controls input { width:90px; padding:6px 8px; font-size:14px; border:1px solid #ccc; border-radius:6px; }
+    .controls button { padding:8px 16px; font-size:14px; border:none; border-radius:6px; background:#4caf50; color:#fff; cursor:pointer; }
+    .controls button:hover { background:#43a047; }
+    .results { display:flex; flex-wrap:wrap; gap:12px; }
+    .stat { flex:1 1 160px; background:#f6f8fa; border-radius:8px; padding:10px 12px; }
+    .stat .k { font-size:12px; color:#5a6479; }
+    .stat .v { font-size:22px; font-weight:bold; font-variant-numeric:tabular-nums; margin-top:4px; }
+    .error { color:#c62828; font-size:14px; margin-top:8px; min-height:1em; }
+    .note { font-size:12px; color:#5a6479; margin:8px 0 0; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Black–Scholes Option Pricing (European Call &amp; Put)</h1>
+
+  <div class="card">
+    <h2>Inputs</h2>
+    <div class="controls">
+      <label>S (spot price)<input id="inS" type="number" step="any" min="0" value="100"></label>
+      <label>K (strike)<input id="inK" type="number" step="any" min="0" value="100"></label>
+      <label>r (rate)<input id="inR" type="number" step="any" value="0.05"></label>
+      <label>T (years)<input id="inT" type="number" step="any" min="0" value="1"></label>
+      <label>&sigma; (volatility)<input id="inSigma" type="number" step="any" min="0" value="0.2"></label>
+      <label>q (dividend yield)<input id="inQ" type="number" step="any" value="0"></label>
+      <button type="button" id="run">Calculate</button>
+    </div>
+    <div class="results">
+      <div class="stat"><div class="k">d<sub>1</sub></div><div class="v" id="outD1">–</div></div>
+      <div class="stat"><div class="k">d<sub>2</sub></div><div class="v" id="outD2">–</div></div>
+    </div>
+    <div class="error" id="err"></div>
+    <p class="note">r, &sigma; and q are annual, continuously compounded rates (e.g. 0.05 = 5%).</p>
+  </div>
+
+  <div class="card">
+    <h2>European Call</h2>
+    <div class="results">
+      <div class="stat"><div class="k">Price</div><div class="v" id="cPrice">–</div></div>
+      <div class="stat"><div class="k">Delta</div><div class="v" id="cDelta">–</div></div>
+      <div class="stat"><div class="k">Gamma</div><div class="v" id="cGamma">–</div></div>
+      <div class="stat"><div class="k">Theta (per year)</div><div class="v" id="cTheta">–</div></div>
+      <div class="stat"><div class="k">Vega</div><div class="v" id="cVega">–</div></div>
+      <div class="stat"><div class="k">Rho</div><div class="v" id="cRho">–</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>European Put</h2>
+    <div class="results">
+      <div class="stat"><div class="k">Price</div><div class="v" id="pPrice">–</div></div>
+      <div class="stat"><div class="k">Delta</div><div class="v" id="pDelta">–</div></div>
+      <div class="stat"><div class="k">Gamma</div><div class="v" id="pGamma">–</div></div>
+      <div class="stat"><div class="k">Theta (per year)</div><div class="v" id="pTheta">–</div></div>
+      <div class="stat"><div class="k">Vega</div><div class="v" id="pVega">–</div></div>
+      <div class="stat"><div class="k">Rho</div><div class="v" id="pRho">–</div></div>
+    </div>
+    <p class="note">Vega and Rho are per 1.00 change in &sigma; and r. Divide by 100 for a 1-percentage-point change.</p>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // standard normal PDF and CDF
+  function normPdf(x) { return Math.exp(-0.5 * x * x) / Math.sqrt(2 * Math.PI); }
+  function erfc(x) {                    // Numerical Recipes erfcc, relative error < 1.2e-7
+    var z = Math.abs(x), t = 1 / (1 + 0.5 * z);
+    var r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
+            t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 +
+            t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? r : 2 - r;
+  }
+  function normCdf(x) { return 0.5 * erfc(-x / Math.SQRT2); }
+
+  // ---------- Black_Scholes(S, K, r, T, sigma, q) ----------
+  function blackScholes(S, K, r, T, sigma, q) {
+    if (!(S > 0) || !(K > 0) || !(T > 0) || !(sigma > 0)) {
+      throw new Error('S, K, T and σ must be positive.');
+    }
+    if (!isFinite(r) || !isFinite(q)) throw new Error('r and q must be numbers.');
+
+    var sqT = Math.sqrt(T);
+    var d1 = (Math.log(S / K) + (r - q + 0.5 * sigma * sigma) * T) / (sigma * sqT);
+    var d2 = d1 - sigma * sqT;
+
+    var Nd1 = normCdf(d1), Nd2 = normCdf(d2);
+    var Nmd1 = normCdf(-d1), Nmd2 = normCdf(-d2);
+    var nd1 = normPdf(d1);
+
+    var discR = Math.exp(-r * T), discQ = Math.exp(-q * T);
+
+    var gamma = (discQ * nd1) / (S * sigma * sqT);
+    var vega = S * discQ * nd1 * sqT;
+    var decay = -S * discQ * nd1 * sigma / (2 * sqT);
+
+    return {
+      d1: d1, d2: d2,
+      call: {
+        price: S * discQ * Nd1 - K * discR * Nd2,
+        delta: discQ * Nd1,
+        gamma: gamma,
+        theta: decay - r * K * discR * Nd2 + q * S * discQ * Nd1,
+        vega: vega,
+        rho: K * T * discR * Nd2
+      },
+      put: {
+        price: K * discR * Nmd2 - S * discQ * Nmd1,
+        delta: discQ * (Nd1 - 1),
+        gamma: gamma,
+        theta: decay + r * K * discR * Nmd2 - q * S * discQ * Nmd1,
+        vega: vega,
+        rho: -K * T * discR * Nmd2
+      }
+    };
+  }
+
+  // ---------- wiring ----------
+  var FIELDS = ['price', 'delta', 'gamma', 'theta', 'vega', 'rho'];
+  var OUT = ['outD1', 'outD2'];
+  FIELDS.forEach(function (f) {
+    var cap = f.charAt(0).toUpperCase() + f.slice(1);
+    OUT.push('c' + cap, 'p' + cap);
+  });
+
+  function num(id) { return parseFloat(document.getElementById(id).value); }
+  function setText(id, v) { document.getElementById(id).textContent = v.toFixed(4); }
+
+  function run() {
+    var err = document.getElementById('err');
+    err.textContent = '';
+    try {
+      var res = blackScholes(num('inS'), num('inK'), num('inR'), num('inT'), num('inSigma'), num('inQ'));
+      setText('outD1', res.d1);
+      setText('outD2', res.d2);
+      FIELDS.forEach(function (f) {
+        var cap = f.charAt(0).toUpperCase() + f.slice(1);
+        setText('c' + cap, res.call[f]);
+        setText('p' + cap, res.put[f]);
+      });
+    } catch (e) {
+      err.textContent = e.message;
+      OUT.forEach(function (id) { document.getElementById(id).textContent = '–'; });
+    }
+  }
+
+  document.getElementById('run').addEventListener('click', run);
+  window.addEventListener('load', run);
+})();
+</script>
+</body>
+</html>
