@@ -242,13 +242,14 @@ footer .stamp::after{ content: " \220E"; color: var(--accent); font-size: 1rem; 
 .team-list .interest{ margin: 6px 0 0; font-family: var(--sans); font-size: 0.92rem; color: var(--ink-soft); }
 .calc-buttons {
   display: grid;
-  grid-template-columns: repeat(2, auto);   /* two per row; the 3rd button goes under the 1st */
+  grid-template-rows: repeat(2, auto);      /* two rows, filled column by column */
+  grid-auto-flow: column;
   justify-content: end;                     /* right side */
   gap: 14px 20px;
   padding: 20px 30px;
 }
 @media (max-width: 600px) {
-  .calc-buttons { grid-template-columns: 1fr; justify-content: stretch; }
+  .calc-buttons { grid-template-rows: none; grid-auto-flow: row; grid-template-columns: 1fr; justify-content: stretch; }
 }
 .calc-btn {
   padding: 12px 22px;

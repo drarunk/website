@@ -90,3 +90,7 @@ document.getElementById('calcBtn2').addEventListener('click', function () {
 document.getElementById('calcBtn3').addEventListener('click', function () {
   window.open('black-scholes.html', '_blank', 'noopener');
 });
+
+document.getElementById('calcBtn4').addEventListener('click', function () {
+  window.open('crr-option-pricing.html', '_blank', 'noopener');
+});

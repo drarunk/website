@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CRR Binomial Option Pricing</title>
+  <style>
+    body { margin:0; background:#f0f2f5; font-family:Arial, sans-serif; color:#222; }
+    .wrap { max-width:900px; margin:24px auto; padding:0 16px; }
+    h1 { font-size:22px; margin:0 0 16px; }
+    .card { background:#fff; border-radius:12px; box-shadow:0 4px 12px rgba(0,0,0,.12); padding:16px; margin-bottom:20px; }
+    .card h2 { font-size:17px; margin:0 0 12px; }
+    .controls { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; margin-bottom:12px; }
+    .controls label { display:flex; flex-direction:column; font-size:13px; gap:4px; }
+    .controls input { width:90px; padding:6px 8px; font-size:14px; border:1px solid #ccc; border-radius:6px; }
+    .controls button { padding:8px 16px; font-size:14px; border:none; border-radius:6px; background:#4caf50; color:#fff; cursor:pointer; }
+    .controls button:hover { background:#43a047; }
+    .results { display:flex; flex-wrap:wrap; gap:12px; }
+    .stat { flex:1 1 160px; background:#f6f8fa; border-radius:8px; padding:10px 12px; }
+    .stat .k { font-size:12px; color:#5a6479; }
+    .stat .v { font-size:22px; font-weight:bold; font-variant-numeric:tabular-nums; margin-top:4px; }
+    .error { color:#c62828; font-size:14px; margin-top:8px; min-height:1em; }
+    .note { font-size:12px; color:#5a6479; margin:8px 0 0; }
+    canvas { width:100%; height:420px; display:block; border:1px solid #e3e3e3; border-radius:6px; background:#fff; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Cox–Ross–Rubinstein (CRR) Binomial Option Pricing (European Call &amp; Put)</h1>
+
+  <div class="card">
+    <h2>Inputs</h2>
+    <div class="controls">
+      <label>S (spot price)<input id="inS" type="number" step="any" min="0" value="100"></label>
+      <label>K (strike)<input id="inK" type="number" step="any" min="0" value="100"></label>
+      <label>r (rate)<input id="inR" type="number" step="any" value="0.05"></label>
+      <label>T (years)<input id="inT" type="number" step="any" min="0" value="1"></label>
+      <label>&sigma; (volatility)<input id="inSigma" type="number" step="any" min="0" value="0.2"></label>
+      <label>N (steps)<input id="inN" type="number" step="1" min="1" max="30" value="3"></label>
+      <button type="button" id="run">Calculate</button>
+    </div>
+    <div class="results">
+      <div class="stat"><div class="k">Up factor u = e<sup>&sigma;&radic;&Delta;t</sup></div><div class="v" id="outU">–</div></div>
+      <div class="stat"><div class="k">Down factor d = 1/u</div><div class="v" id="outD">–</div></div>
+      <div class="stat"><div class="k">Risk-neutral probability p</div><div class="v" id="outP">–</div></div>
+      <div class="stat"><div class="k">European Call Price</div><div class="v" id="outCall">–</div></div>
+      <div class="stat"><div class="k">European Put Price</div><div class="v" id="outPut">–</div></div>
+    </div>
+    <div class="error" id="err"></div>
+    <p class="note">N is capped at 30. Node labels are hidden when N &gt; 12 so the trees stay readable.</p>
+  </div>
+
+  <div class="card">
+    <h2>Stock Price Binomial Tree</h2>
+    <canvas id="stockCanvas"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>European Call Option Value Tree</h2>
+    <canvas id="callCanvas"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>European Put Option Value Tree</h2>
+    <canvas id="putCanvas"></canvas>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // Port of CRR_option_pricing(S, K, r, T, sigma, N)
+  function crrOptionPricing(S, K, r, T, sigma, N) {
+    var dt = T / N;
+    var u = Math.exp(sigma * Math.sqrt(dt));   // up factor
+    var d = 1 / u;                              // down factor
+    var p = (Math.exp(r * dt) - d) / (u - d);
+    if (!(p >= 0 && p <= 1)) {
+      throw new Error('Invalid risk-neutral probability (p = ' +
+        (isFinite(p) ? p.toFixed(4) : p) + '). Try a larger σ or more steps N.');
+    }
+    var discount = Math.exp(-r * dt);
+
+    // 1. Stock price tree
+    var stock = [];
+    for (var i = 0; i <= N; i++) {
+      var level = [];
+      for (var j = 0; j <= i; j++) level.push(S * Math.pow(u, j) * Math.pow(d, i - j));
+      stock.push(level);
+    }
+
+    // 2. Terminal payoffs
+    var call = [], put = [];
+    for (i = 0; i <= N; i++) { call.push(new Array(i + 1)); put.push(new Array(i + 1)); }
+    for (j = 0; j <= N; j++) {
+      var ST = stock[N][j];
+      call[N][j] = Math.max(ST - K, 0);
+      put[N][j] = Math.max(K - ST, 0);
+    }
+
+    // 3. Backward induction
+    for (i = N - 1; i >= 0; i--) {
+      for (j = 0; j <= i; j++) {
+        call[i][j] = discount * (p * call[i + 1][j + 1] + (1 - p) * call[i + 1][j]);
+        put[i][j] = discount * (p * put[i + 1][j + 1] + (1 - p) * put[i + 1][j]);
+      }
+    }
+
+    return { u: u, d: d, p: p, call: call[0][0], put: put[0][0], stockTree: stock, callTree: call, putTree: put };
+  }
+
+  // 4. Plot a binomial tree (x = time step, y = 2j - i)
+  function plotTree(canvas, tree, N, ylabel) {
+    var dpr = window.devicePixelRatio || 1;
+    var W = canvas.clientWidth, H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    var ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    var m = { l: 56, r: 40, t: 28, b: 44 };
+    var pw = W - m.l - m.r, ph = H - m.t - m.b;
+    var ymax = Math.max(N, 1) + 0.6, ymin = -ymax;
+    var X = function (x) { return m.l + (N === 0 ? 0.5 : x / N) * pw; };
+    var Y = function (y) { return m.t + (1 - (y - ymin) / (ymax - ymin)) * ph; };
+
+    // grid + x ticks
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)'; ctx.lineWidth = 1;
+    ctx.fillStyle = '#555'; ctx.font = '12px Arial'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    var tickEvery = N > 15 ? 5 : 1;
+    for (var i = 0; i <= N; i++) {
+      ctx.beginPath(); ctx.moveTo(X(i), m.t); ctx.lineTo(X(i), m.t + ph); ctx.stroke();
+      if (i % tickEvery === 0 || i === N) ctx.fillText(String(i), X(i), m.t + ph + 6);
+    }
+    ctx.fillText('Time Step', m.l + pw / 2, H - 18);
+
+    // y label
+    ctx.save();
+    ctx.translate(16, m.t + ph / 2); ctx.rotate(-Math.PI / 2);
+    ctx.textBaseline = 'middle'; ctx.fillText(ylabel, 0, 0);
+    ctx.restore();
+
+    // branches
+    ctx.strokeStyle = 'rgba(30,90,200,0.5)'; ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    for (i = 0; i < N; i++) {
+      for (var j = 0; j <= i; j++) {
+        var y = 2 * j - i;
+        ctx.moveTo(X(i), Y(y)); ctx.lineTo(X(i + 1), Y(y + 1));
+        ctx.moveTo(X(i), Y(y)); ctx.lineTo(X(i + 1), Y(y - 1));
+      }
+    }
+    ctx.stroke();
+
+    // nodes + labels
+    var showLabels = N <= 12;
+    var r = N > 20 ? 2.5 : 4;
+    ctx.textBaseline = 'bottom'; ctx.font = '11px Arial';
+    for (i = 0; i <= N; i++) {
+      for (j = 0; j <= i; j++) {
+        var cx = X(i), cy = Y(2 * j - i);
+        ctx.fillStyle = '#e53935';
+        ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
+        if (showLabels) {
+          ctx.fillStyle = '#222';
+          ctx.fillText(tree[i][j].toFixed(2), cx, cy - 6);
+        }
+      }
+    }
+  }
+
+  function num(id) { return parseFloat(document.getElementById(id).value); }
+
+  function run() {
+    var err = document.getElementById('err');
+    err.textContent = '';
+    var S = num('inS'), K = num('inK'), r = num('inR'), T = num('inT'),
+        sigma = num('inSigma'), N = Math.round(num('inN'));
+    try {
+      if ([S, K, r, T, sigma, N].some(function (v) { return !isFinite(v); })) throw new Error('Please fill in every field with a number.');
+      if (N < 1 || N > 30) throw new Error('N must be an integer between 1 and 30.');
+      if (S <= 0 || K <= 0 || T <= 0 || sigma <= 0) throw new Error('S, K, T and σ must be positive.');
+      document.getElementById('inN').value = N;
+
+      var res = crrOptionPricing(S, K, r, T, sigma, N);
+      document.getElementById('outU').textContent = res.u.toFixed(4);
+      document.getElementById('outD').textContent = res.d.toFixed(4);
+      document.getElementById('outP').textContent = res.p.toFixed(4);
+      document.getElementById('outCall').textContent = res.call.toFixed(4);
+      document.getElementById('outPut').textContent = res.put.toFixed(4);
+      plotTree(document.getElementById('stockCanvas'), res.stockTree, N, 'Stock Price');
+      plotTree(document.getElementById('callCanvas'), res.callTree, N, 'Call Option Value');
+      plotTree(document.getElementById('putCanvas'), res.putTree, N, 'Put Option Value');
+      last = res; lastN = N;
+    } catch (e) {
+      err.textContent = e.message;
+      ['outU', 'outD', 'outP', 'outCall', 'outPut'].forEach(function (id) { document.getElementById(id).textContent = '–'; });
+    }
+  }
+
+  var last = null, lastN = 0;
+  document.getElementById('run').addEventListener('click', run);
+  document.querySelectorAll('.controls input').forEach(function (el) {
+    el.addEventListener('keydown', function (e) { if (e.key === 'Enter') run(); });
+  });
+  window.addEventListener('resize', function () {
+    if (!last) return;
+    plotTree(document.getElementById('stockCanvas'), last.stockTree, lastN, 'Stock Price');
+    plotTree(document.getElementById('callCanvas'), last.callTree, lastN, 'Call Option Value');
+    plotTree(document.getElementById('putCanvas'), last.putTree, lastN, 'Put Option Value');
+  });
+  window.addEventListener('load', run);
+})();
+</script>
+</body>
+</html>
