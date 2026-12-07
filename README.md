@@ -14,9 +14,11 @@ This is a static website: plain HTML, CSS and JavaScript files. There is nothing
 | `index.html` | The main page. All text on the site lives here, except the publications. |
 | `publications.js` | The list of publications. The page sorts them newest first. |
 | `style.css` | Colours, fonts and layout. |
-| `script.js` | Draws the publication list and opens the two calculators. You don't need to edit it. |
-| `stochastic-sample-paths.html` | Interactive Poisson process / Brownian motion simulator. |
-| `binomial-option-pricing.html` | Interactive binomial option pricing calculator. |
+| `script.js` | Draws the publication list. You don't need to edit it. |
+| `stochastic-sample-paths.html` | Poisson process, Brownian motion and fractional Brownian motion simulators. |
+| `binomial-option-pricing.html` | Binomial option pricing calculator (u and d entered directly). |
+| `crr-option-pricing.html` | Cox–Ross–Rubinstein binomial calculator (u and d computed from σ). |
+| `black-scholes.html` | Black–Scholes option prices and Greeks. |
 | `assets/` | Photos and the CV (PDF). |
 
 ---
@@ -67,6 +69,9 @@ In `index.html`, find the relevant section (*Teaching*, *Administrative Duties* 
 ### Update the "last updated" date
 At the bottom of `index.html`, look for `last updated — December 2026` and change it.
 
+### Add a calculator button
+In `index.html`, find `<div class="calc-buttons">` near the top. Copy one `<a class="calc-btn" …>` line and change the file name and label. The buttons fill two rows, column by column.
+
 ### Change colours or fonts
 Open `style.css`. The colours and fonts are set in the `:root { … }` block at the top.
 
@@ -85,4 +90,4 @@ After updating files, upload the changed files again. The site needs no database
 
 ## Notes
 - Fonts load from Google Fonts. Without an internet connection the site still works but uses a fallback font.
-- The two calculators run entirely in the visitor's browser. No data is sent anywhere.
+- The calculators run entirely in the visitor's browser. No data is sent anywhere.

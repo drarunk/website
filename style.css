@@ -252,6 +252,11 @@ footer .stamp::after{ content: " \220E"; color: var(--accent); font-size: 1rem; 
   .calc-buttons { grid-template-rows: none; grid-auto-flow: row; grid-template-columns: 1fr; justify-content: stretch; }
 }
 .calc-btn {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+  font-family: Arial, sans-serif;
+  line-height: normal;
   padding: 12px 22px;
   font-size: 15px;
   background: #18185598;
@@ -263,4 +268,6 @@ footer .stamp::after{ content: " \220E"; color: var(--accent); font-size: 1rem; 
 }
 .calc-btn:hover {
   background: #30264d;
+  color: #fff;
+  text-decoration: none;
 }
