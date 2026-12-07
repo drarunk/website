@@ -46,6 +46,18 @@
     <canvas id="bmCanvas"></canvas>
   </div>
 
+  <div class="card">
+    <h2>Fractional Brownian Motion</h2>
+    <div class="controls">
+      <label>N (steps)<input id="fbmN" type="number" min="10" max="1000" step="1" value="500"></label>
+      <label>H (Hurst parameter)<input id="fbmH" type="number" min="0.01" max="0.99" step="0.05" value="0.7"></label>
+      <label>paths<input id="fbmPaths" type="number" min="1" max="50" step="1" value="5"></label>
+      <label>T (time horizon)<input id="fbmT" type="number" min="0.001" step="any" value="1"></label>
+      <button type="button" id="fbmRun">Simulate</button>
+    </div>
+    <canvas id="fbmCanvas"></canvas>
+  </div>
+
 </div>
 
 <script>
@@ -211,6 +223,44 @@
     });
   }
 
+  // ---------- FBM_Cholesky(T, N, H, paths) ----------
+  // Covariance R[i][j] = 0.5 (t_i^2H + t_j^2H - |t_i - t_j|^2H), B = L Z with R = L L^T.
+  // Built on t_1..t_N (B_H(0) = 0 is fixed), which keeps R positive definite.
+  function fbmpaths(N, H, paths, T) {
+    var t = timeGrid(N, T), n = N, h2 = 2 * H, i, j, k;
+    var pw = new Float64Array(n);
+    for (i = 0; i < n; i++) pw[i] = Math.pow(t[i + 1], h2);
+
+    // lower-triangular Cholesky factor, row-major in a flat array
+    var L = new Float64Array(n * n);
+    for (i = 0; i < n; i++) {
+      for (j = 0; j <= i; j++) {
+        var s = 0.5 * (pw[i] + pw[j] - Math.pow(Math.abs(t[i + 1] - t[j + 1]), h2));
+        if (i === j) s += 1e-12;                       // small diagonal adjustment
+        var ri = i * n, rj = j * n;
+        for (k = 0; k < j; k++) s -= L[ri + k] * L[rj + k];
+        L[ri + j] = (i === j) ? Math.sqrt(Math.max(s, 0)) : s / L[rj + j];
+      }
+    }
+
+    var series = [], showLegend = paths <= 10;
+    for (var p = 0; p < paths; p++) {
+      var z = new Float64Array(n), y = [0];
+      for (i = 0; i < n; i++) z[i] = randNormal();
+      for (i = 0; i < n; i++) {
+        var v = 0, r = i * n;
+        for (k = 0; k <= i; k++) v += L[r + k] * z[k];
+        y.push(v);
+      }
+      series.push({ x: t, y: y, color: COLORS[p % COLORS.length], width: 1.5,
+                    label: showLegend ? 'Path ' + (p + 1) : null });
+    }
+    plot(document.getElementById('fbmCanvas'), series, {
+      title: 'Fractional Brownian Motion (H = ' + fmt(H) + ', T = ' + fmt(T) + ')',
+      xlabel: 'Time (t)', ylabel: 'B_H(t)', xmax: T
+    });
+  }
+
   // ---------- wiring ----------
   function intVal(id, def, lo, hi) {
     var v = parseInt(document.getElementById(id).value, 10);
@@ -230,9 +280,15 @@
     bmpaths(intVal('bmN', 1000, 10, 100000), floatVal('bmSigma', 1, 0),
             intVal('bmPaths', 5, 1, 50), floatVal('bmT', 1, 0.001));
   }
+  function runFbm() {
+    var H = parseFloat(document.getElementById('fbmH').value);
+    if (!isFinite(H) || H <= 0 || H >= 1) H = 0.7;   // require 0 < H < 1
+    fbmpaths(intVal('fbmN', 500, 10, 1000), H, intVal('fbmPaths', 5, 1, 50), floatVal('fbmT', 1, 0.001));
+  }
   document.getElementById('poiRun').addEventListener('click', runPoi);
   document.getElementById('bmRun').addEventListener('click', runBm);
-  window.addEventListener('load', function () { runPoi(); runBm(); });
+  document.getElementById('fbmRun').addEventListener('click', runFbm);
+  window.addEventListener('load', function () { runPoi(); runBm(); runFbm(); });
 </script>
 </body>
 </html>
