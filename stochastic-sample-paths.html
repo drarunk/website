@@ -58,6 +58,31 @@
     <canvas id="fbmCanvas"></canvas>
   </div>
 
+  <div class="card">
+    <h2>Stable Subordinator</h2>
+    <div class="controls">
+      <label>N (steps)<input id="ssN" type="number" min="10" max="100000" step="1" value="1000"></label>
+      <label>&alpha; (stability index)<input id="ssAlpha" type="number" min="0.01" max="0.99" step="0.05" value="0.7"></label>
+      <label>paths<input id="ssPaths" type="number" min="1" max="50" step="1" value="5"></label>
+      <label>T (time horizon)<input id="ssT" type="number" min="0.001" step="any" value="1"></label>
+      <button type="button" id="ssRun">Simulate</button>
+    </div>
+    <canvas id="ssCanvas"></canvas>
+  </div>
+
+  <div class="card">
+    <h2>Inverse Stable Subordinator</h2>
+    <div class="controls">
+      <label>N (steps)<input id="isN" type="number" min="10" max="100000" step="1" value="5000"></label>
+      <label>&alpha; (stability index)<input id="isAlpha" type="number" min="0.01" max="0.99" step="0.05" value="0.7"></label>
+      <label>paths<input id="isPaths" type="number" min="1" max="50" step="1" value="5"></label>
+      <label>T (time horizon)<input id="isT" type="number" min="0.001" step="any" value="1"></label>
+      <label><span>U<sub>max</sub> (max level)</span><input id="isUmax" type="number" min="0.001" step="any" value="10"></label>
+      <button type="button" id="isRun">Simulate</button>
+    </div>
+    <canvas id="isCanvas"></canvas>
+  </div>
+
 </div>
 
 <script>
@@ -261,6 +286,55 @@
     });
   }
 
+  // ---------- positive alpha-stable random variable (Chambers–Mallows–Stuck) ----------
+  // E[exp(-s X)] = exp(-s^alpha), 0 < alpha < 1
+  function randUnitOpen() { var r; do { r = Math.random(); } while (r === 0); return r; }   // (0, 1)
+  function randPositiveStable(alpha) {
+    var U = Math.PI * randUnitOpen();            // Uniform(0, pi)
+    var W = -Math.log(randUnitOpen());           // Exponential(1)
+    return (Math.sin(alpha * U) / Math.pow(Math.sin(U), 1 / alpha)) *
+           Math.pow(Math.sin((1 - alpha) * U) / W, (1 - alpha) / alpha);
+  }
+  // one subordinator path on a grid of step dt: D[0] = 0, D[k] = sum of dt^(1/alpha) X_i
+  function subordinatorPath(alpha, N, dt) {
+    var scale = Math.pow(dt, 1 / alpha), incr = [];
+    for (var k = 0; k < N; k++) incr.push(scale * randPositiveStable(alpha));
+    return cumsumFromZero(incr);
+  }
+
+  // ---------- stable_subordinator(alpha, T, N, paths) ----------
+  function sspaths(N, alpha, paths, T) {
+    var dt = T / N, t = timeGrid(N, T), series = [], showLegend = paths <= 10;
+    for (var p = 0; p < paths; p++) {
+      series.push({ x: t, y: subordinatorPath(alpha, N, dt), color: COLORS[p % COLORS.length],
+                    width: 1.5, step: true, label: showLegend ? 'Path ' + (p + 1) : null });
+    }
+    plot(document.getElementById('ssCanvas'), series, {
+      title: 'Positive Stable Subordinator (α = ' + fmt(alpha) + ', T = ' + fmt(T) + ')',
+      xlabel: 'Time (t)', ylabel: 'D_α(t)', xmax: T
+    });
+  }
+
+  // ---------- inverse_stable_subordinator(alpha, T, Umax, N, paths) ----------
+  // E(t) = u[first index i with D(u_i) > t], capped at Umax (np.searchsorted, side='right')
+  function ispaths(N, alpha, paths, T, Umax) {
+    var du = Umax / N, t = timeGrid(N, T), u = timeGrid(N, Umax);
+    var series = [], showLegend = paths <= 10;
+    for (var p = 0; p < paths; p++) {
+      var D = subordinatorPath(alpha, N, du), E = [], idx = 0;
+      for (var k = 0; k <= N; k++) {               // t is increasing, so the index only moves forward
+        while (idx <= N && D[idx] <= t[k]) idx++;
+        E.push(u[Math.min(idx, N)]);
+      }
+      series.push({ x: t, y: E, color: COLORS[p % COLORS.length], width: 1.5, step: true,
+                    label: showLegend ? 'Path ' + (p + 1) : null });
+    }
+    plot(document.getElementById('isCanvas'), series, {
+      title: 'Inverse Stable Subordinator (α = ' + fmt(alpha) + ', T = ' + fmt(T) + ')',
+      xlabel: 'Time (t)', ylabel: 'E_α(t)', xmax: T
+    });
+  }
+
   // ---------- wiring ----------
   function intVal(id, def, lo, hi) {
     var v = parseInt(document.getElementById(id).value, 10);
@@ -287,8 +361,22 @@
   }
   document.getElementById('poiRun').addEventListener('click', runPoi);
   document.getElementById('bmRun').addEventListener('click', runBm);
+  function alphaVal(id) {
+    var a = parseFloat(document.getElementById(id).value);
+    return (isFinite(a) && a > 0 && a < 1) ? a : 0.7;   // require 0 < alpha < 1
+  }
+  function runSs() {
+    sspaths(intVal('ssN', 1000, 10, 100000), alphaVal('ssAlpha'),
+            intVal('ssPaths', 5, 1, 50), floatVal('ssT', 1, 0.001));
+  }
+  function runIs() {
+    ispaths(intVal('isN', 5000, 10, 100000), alphaVal('isAlpha'),
+            intVal('isPaths', 5, 1, 50), floatVal('isT', 1, 0.001), floatVal('isUmax', 10, 0.001));
+  }
   document.getElementById('fbmRun').addEventListener('click', runFbm);
-  window.addEventListener('load', function () { runPoi(); runBm(); runFbm(); });
+  document.getElementById('ssRun').addEventListener('click', runSs);
+  document.getElementById('isRun').addEventListener('click', runIs);
+  window.addEventListener('load', function () { runPoi(); runBm(); runFbm(); runSs(); runIs(); });
 </script>
 </body>
 </html>
